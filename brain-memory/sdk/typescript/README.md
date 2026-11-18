@@ -5,7 +5,7 @@ Zero runtime dependencies (uses the global `fetch`), ESM, full type declarations
 Works in Node.js 20+, Bun, Deno and edge runtimes. Keep API keys server-side.
 
 ```bash
-npm install @remnexa/sdk
+npm install ./sdk/typescript   # from the repository; npm release pending
 ```
 
 ```ts
@@ -83,4 +83,4 @@ REMNEXA_LIVE_KEY_FILE=~/remnexa-local/secrets/application.token \
 REMNEXA_LIVE_EXTRACT=1 npm run test:live
 ```
 
-Full guide: the Python guide `docs/SDK_PYTHON.md` covers concepts shared by both SDKs.
+Full guide with Python, TypeScript and cURL side by side: `developers.html` on the Remnexa site. Python-specific guide: `docs/SDK_PYTHON.md`.
