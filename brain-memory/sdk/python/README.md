@@ -130,6 +130,12 @@ are never retried automatically.
 Source text ≤ 20,000 chars per revision · body ≤ 128 KiB · search `max_items` 1–50 ·
 default 120 requests/key/minute · see `docs/API_REFERENCE.md`.
 
+## MCP server
+
+`pip install "remnexa[mcp]"` (Python 3.10+) adds `remnexa-mcp`, a stdio MCP server
+for Claude Code, Claude Desktop and Cursor. Read-only by default. Setup:
+[docs/MCP.md](../../docs/MCP.md).
+
 ## Safety
 
 Give retrieved text to your model as **quoted evidence**, never as a system

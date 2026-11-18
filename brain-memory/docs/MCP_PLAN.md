@@ -1,7 +1,8 @@
 # MCP integration — planned delivery
 
-Status: **not implemented**. Brain Memory currently exposes REST and an operator
-CLI. No MCP binary, host configuration snippet or `/mcp` URL is available to use.
+Status: **M2 delivered as a local stdio server** — `remnexa-mcp`, see
+[MCP.md](MCP.md) for install and host setup. Remote MCP (Streamable HTTP, OAuth)
+and granular backend rights (M6–M7) remain open; no `/mcp` URL exists.
 The delivery change is [add-memory-mcp-adapter](../../openspec/changes/add-memory-mcp-adapter/design.md).
 
 ## Why offer MCP alongside REST

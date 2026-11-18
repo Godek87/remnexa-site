@@ -8,6 +8,12 @@ dependencies = ["httpx>=0.27,<1"]
 keywords = ["ai", "memory", "agents", "llm", "rag"]
 classifiers = ["Programming Language :: Python :: 3", "Typing :: Typed"]
 
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3; python_version >= '3.10'"]
+
+[project.scripts]
+remnexa-mcp = "remnexa.mcp_server:main"
+
 [project.urls]
 Homepage = "https://remnexa.com"
 

@@ -4,7 +4,7 @@ Version: local alpha `0.2.0a1`. Reviewed against the implementation on 2026-10-2
 
 Brain Memory stores source history, retrieves quoted evidence and records reusable
 task experience. **REST is the available customer integration. An API key is the
-credential for it. MCP is a planned agent-facing adapter, not another database.**
+credential for it. A local MCP server (`remnexa-mcp`) adapts the same API for AI hosts; it is not another database.**
 
 ## Start here
 
@@ -21,7 +21,7 @@ credential for it. MCP is a planned agent-facing adapter, not another database.*
 | Understand every endpoint, response, limit and retry | [REST API reference](API_REFERENCE.md) |
 | Create keys and isolate users/projects/applications | [Authentication and tenancy](AUTHENTICATION.md) |
 | Add memory to an agent or chatbot | [Agent integration](AGENT_INTEGRATION.md) |
-| Plan an MCP connection | [MCP design and delivery status](MCP_PLAN.md) |
+| Connect Claude / Cursor via MCP | [MCP server guide](MCP.md) · [design and roadmap](MCP_PLAN.md) |
 | Install, run workers, export or restore | [Operations](OPERATIONS.md) |
 | Deliver a pilot to a customer | [Customer onboarding](CUSTOMER_ONBOARDING.md) |
 | Understand product sequencing and commercial delivery | [Owner roadmap in Russian](../../BRAIN_MEMORY_CLIENT_DELIVERY_PLAN_RU.md) |
@@ -39,7 +39,7 @@ credential for it. MCP is a planned agent-facing adapter, not another database.*
 | In-process Python service and Protocol adapters | Implemented for trusted Python 3.14 integrations |
 | Python HTTP example | Runnable in this repository; not a separately published SDK |
 | CLI | Operator tool and explicit activity result producer; not an end-user chat application |
-| Local MCP / remote MCP | Planned; no MCP command or `/mcp` endpoint exists yet |
+| Local MCP / remote MCP | Local stdio server `remnexa-mcp` available; remote `/mcp` endpoint planned |
 | MV3 extension | Implemented for approved local reference hosts; source-distributed, bounded task allowlist |
 | TypeScript capture SDK | Implemented in `web/sdk`, browser-tested; not registry-published |
 | Published Python HTTP SDK | Planned; repository HTTP example remains available |
