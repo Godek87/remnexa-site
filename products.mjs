@@ -21,18 +21,20 @@ export const products = [
   technicalTitle:'Your intelligence.<br>Your boundaries.',
   technicalText:'Designed for teams that need to know where a memory came from, who may use it, and how it changed. Start with a bounded integration in your own environment.',
   technicalRows:[['Integration','Python 3.14 library'],['Persistence','PostgreSQL adapter'],['Access','Namespace RBAC + RLS'],['Normal path','No model call required']],
-  codeLabel:'Composition example · host supplies dependencies',
-  code:`from brain_memory.application.service import MemoryService
-
-memory = MemoryService(
-    store, permission_checker, evidence_verifier, clock
-)
-record = memory.capture(context, namespace, draft)
-package = memory.recall(context, namespace, query)`,
+  codeLabel:'REST /v1 · quoted temporal search',
+  code:`curl -X POST "http://127.0.0.1:8811/v1/namespaces/project/search" \\
+  -H "Authorization: Bearer $REMNEXA_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "text": "Who owns Project Orion?",
+    "valid_at": "2026-10-22T00:00:00Z",
+    "known_at": "2026-10-22T00:00:00Z",
+    "max_items": 8
+  }'`,
   useCases:'For assistants that remember a customer. For operations teams that keep the reasons behind decisions. For agents that need grounded context.',
   closing:'Make the next interaction<br>start with understanding.',
   faqs:[
-    ['Is Remnexa a hosted memory API today?','The current foundation is a Python library with a PostgreSQL adapter. A managed API, subscription provisioning and customer API keys are planned delivery work. This site does not issue credentials.'],
+    ['Is Remnexa a hosted memory API today?','Not yet. The REST /v1 API runs inside your own installation with operator-issued API keys and PostgreSQL. A managed public API, portal, billing and automatic subscription keys are planned; no public address or price is announced. This site does not issue credentials.'],
     ['Does forgetting permanently erase a memory?','Forgetting excludes a memory and its dependent reuse from recall. History is retained. Physical deletion, backup cleanup and model unlearning are separate work and are not claimed here.'],
     ['Do I need an LLM to store and recall memory?','The foundation’s normal capture and structured recall path does not call a model. Semantic extraction and autonomous consolidation are not enabled by this package.'],
     ['Can I integrate it with my own application?','The intended standalone offering uses the same foundation. Today a pilot needs a trusted composition root and the existing Fabric/Data dependencies. Packaging a supported independent service is part of commercial preparation.']

@@ -17,6 +17,8 @@ Node 22+, no package installation.
 - `pages/remnexa.mjs` — landing composition.
 - `products.mjs`, `content.mjs` — copy, documentation sections, sources.
 - `templates.mjs`, `ui.mjs`, `shared/` — documentation generation, primitives, styles, scripts.
+- `shared/remnexa.css` — landing visual layer (painted plates, serif type, plum palette).
+- `assets/` — public-domain paintings (Cole, Church) used as hero/band/CTA backgrounds.
 - `vendor/` — Lucide 1.57.0 (ISC, `LUCIDE-LICENSE`).
 - `dist/` — committed build output; deploy this directory as-is.
 

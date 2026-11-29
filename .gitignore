@@ -1,0 +1,14 @@
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
+
+# local-only
+.DS_Store
+node_modules/
+*.zip
+brain-data/
+brain-fabric/
+remember-stack-main/

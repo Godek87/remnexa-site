@@ -159,13 +159,15 @@ The pilot form produces a Markdown brief locally. It sends nothing, stores no fo
 ## Current composition example
 
 ```
-from brain_memory.application.service import MemoryService
-
-memory = MemoryService(
-    store, permission_checker, evidence_verifier, clock
-)
-record = memory.capture(context, namespace, draft)
-package = memory.recall(context, namespace, query)
+curl -X POST "http://127.0.0.1:8811/v1/namespaces/project/search" \
+  -H "Authorization: Bearer $REMNEXA_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Who owns Project Orion?",
+    "valid_at": "2026-10-22T00:00:00Z",
+    "known_at": "2026-10-22T00:00:00Z",
+    "max_items": 8
+  }'
 ```
 
 ## Source references

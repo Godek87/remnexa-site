@@ -42,9 +42,47 @@ $('#pilot-form')?.addEventListener('submit', event => {
 $$('[data-copy]').forEach(button => button.addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
-    button.textContent = 'Copied';
+    const text = button.querySelector('span') || button;
+    text.textContent = 'Copied';
+    setTimeout(() => { text.textContent = 'Copy'; }, 2000);
   } catch { button.textContent = 'Select the code to copy'; }
 }));
+
+// Developer docs: language tabs, synced across every sample and remembered.
+function setLang(lang, save = true) {
+  $$('[data-code-group]').forEach(group => {
+    const panel = group.querySelector(`[data-lang-panel="${lang}"]`);
+    if (!panel) return;
+    group.querySelectorAll('[data-lang-panel]').forEach(p => { p.hidden = p !== panel; });
+    group.querySelectorAll('[data-lang]').forEach(t => t.setAttribute('aria-selected', String(t.dataset.lang === lang)));
+    const copy = group.querySelector('[data-copy]');
+    if (copy) copy.dataset.copy = panel.id;
+  });
+  if (save) persist('remnexa-lang', lang);
+}
+$$('.dx-tabs [data-lang]').forEach(tab => tab.addEventListener('click', () => {
+  const top = tab.getBoundingClientRect().top;
+  setLang(tab.dataset.lang);
+  window.scrollBy(0, tab.getBoundingClientRect().top - top); // keep the clicked tab still
+}));
+$$('.dx-tabs').forEach(list => list.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  const tabs = [...list.querySelectorAll('[data-lang]')];
+  const next = tabs[(tabs.indexOf(document.activeElement) + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+  next.focus(); next.click();
+}));
+try {
+  const saved = JSON.parse(localStorage.getItem('remnexa-lang'));
+  if (saved && $('.dx-tabs')) setLang(saved, false);
+} catch {}
+if ($('.dx-nav') && 'IntersectionObserver' in window) {
+  const spy = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    $$('.dx-nav a.is-active').forEach(a => a.classList.remove('is-active'));
+    $(`.dx-nav a[href="#${entry.target.id}"]`)?.classList.add('is-active');
+  }), {rootMargin: '-120px 0px -70% 0px'});
+  $$('.dx-article').forEach(article => spy.observe(article));
+}
 
 function persist(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); }
@@ -162,3 +200,52 @@ $$('[data-architecture]').forEach(button=>button.addEventListener('click',()=>{
   $('#architecture-criteria').textContent=scenario.criteria;
   $('#architecture-components').replaceChildren(...scenario.components.map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
 }));
+
+/* ---- motion: hero console + how-it-works ---- */
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function typeInto(el,text,speed=38){const id=el.dataset.gen=(+el.dataset.gen||0)+1;el.textContent='';for(const ch of text){if(+el.dataset.gen!==id)return;el.textContent+=ch;await wait(speed);}}
+const hero=document.querySelector('[data-console]');
+if(hero&&!still){
+  const q=hero.querySelector('[data-q]'),run=hero.querySelector('[data-run]');
+  const chips=[...hero.querySelectorAll('[data-chips] .z-chip')].slice(0,3),steps=[...hero.querySelectorAll('[data-steps] .z-chip')].slice(0,3);
+  const asks=['Who owns Project Orion?','What changed in the refund policy since May?','Which method passed the last deploy check?','What did the customer say in the voice note?'];
+  (async()=>{for(let n=0;;n++){
+    chips.concat(steps).forEach(c=>c.classList.remove('z-on','z-fill'));
+    run.textContent='RECALLING';run.classList.add('is-live');
+    await typeInto(q,asks[n%asks.length]);await wait(300);
+    for(const c of chips){c.classList.add('z-on');await wait(550);}
+    run.textContent='RUNNING';
+    for(const c of steps){c.classList.add('z-fill');await wait(800);}
+    run.classList.remove('is-live');run.textContent='DONE';await wait(1800);
+  }})();
+}
+const how=document.querySelector('[data-how]');
+if(how){
+  const items=[...how.querySelectorAll('.z-steps li')],scenes=[...how.querySelectorAll('[data-scene]')],typer=how.querySelector('[data-type]');
+  const full=typer.textContent,DUR=6000;let cur=0,timer;
+  const show=i=>{cur=i;clearTimeout(timer);
+    items.forEach((li,k)=>{li.classList.toggle('is-on',k===i);li.querySelector('.z-bar')?.remove();});
+    scenes.forEach((s,k)=>s.classList.toggle('is-on',k===i));
+    if(still)return;
+    const bar=document.createElement('i');bar.className='z-bar';bar.style.setProperty('--dur',DUR+'ms');items[i].append(bar);
+    if(i===0)typeInto(typer,full,45);
+    timer=setTimeout(()=>show((cur+1)%items.length),DUR);};
+  how.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>show(+b.dataset.step)));
+  new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){show(0);o.disconnect();}},{threshold:.3}).observe(how);
+}
+
+// Live memory demo: reveal steps in a loop while visible
+const live=document.querySelector('[data-live]');
+if(live&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const els=[...live.querySelectorAll('[data-on],[data-off],[data-only],[data-mark]')];
+  const LAST=6;let cur=0,timer=null;
+  const render=()=>els.forEach(el=>{const d=el.dataset;
+    if(d.on)el.classList.toggle('on',cur>=+d.on);
+    if(d.off)el.classList.toggle('off',cur>=+d.off);
+    if(d.only)el.classList.toggle('on',cur===+d.only);
+    if(d.mark)el.classList.toggle('is-mark',cur>=+d.mark);});
+  const tick=()=>{cur=cur>=LAST?0:cur+1;render();timer=setTimeout(tick,cur===LAST?5200:cur===0?700:2100);};
+  live.classList.add('is-anim');render();
+  new IntersectionObserver(e=>{if(e[0].isIntersecting){if(!timer)tick();}else{clearTimeout(timer);timer=null;}},{threshold:.35}).observe(live);
+}
