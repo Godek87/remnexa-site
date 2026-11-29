@@ -10,6 +10,11 @@ from urllib.parse import urlsplit
 from brain_fabric.domain.fault import raise_fault
 from pydantic import BaseModel, Field, ValidationError
 
+from brain_memory.domain.claims import (
+    ClaimifyResult,
+    ExtractionBundle,
+    SelectionResult,
+)
 from brain_memory.domain.learning import Extraction, ModelUsage, QueryTerms
 from brain_memory.domain.models import MemoryModel
 
@@ -70,7 +75,12 @@ class OllamaMemory:
         return f"quoted-claims-v1:{self._config.model}"
 
     def _call(
-        self, instruction: str, text: str, schema: Mapping[str, object]
+        self,
+        instruction: str,
+        text: str,
+        schema: Mapping[str, object],
+        *,
+        max_bytes: int = 4000,
     ) -> tuple[str, ModelUsage]:
         import httpx
 
@@ -95,7 +105,7 @@ class OllamaMemory:
             ],
             "options": {"temperature": 0, "num_predict": 2500, "num_ctx": 8192},
         }
-        if len(text.encode()) > 4000:
+        if len(text.encode()) > max_bytes:
             raise_fault("memory.limit", "semantic source exceeds safe context budget")
         started = time.perf_counter()
         try:
@@ -180,3 +190,62 @@ class OllamaMemory:
         if any(len(term) > 100 for term in result.terms):
             raise_fault("memory.invalid", "query term too long")
         return result, usage
+
+    def select(self, bundle: ExtractionBundle) -> tuple[SelectionResult, ModelUsage]:
+        """Selection step: verbatim target spans with one closed outcome each."""
+        raw, usage = self._call(
+            SELECTION_INSTRUCTION,
+            bundle.render(),
+            SelectionResult.model_json_schema(),
+            max_bytes=EXTRACTION_MAX_BYTES,
+        )
+        try:
+            return SelectionResult.model_validate_json(raw), usage
+        except ValidationError:
+            raise_fault("memory.invalid", "invalid selection schema")
+
+    def claimify(
+        self, bundle: ExtractionBundle, kept: tuple[str, ...]
+    ) -> tuple[ClaimifyResult, ModelUsage]:
+        """Claimify step: standalone claims; grounding is checked by the caller."""
+        text = bundle.render() + "\n\nKEPT:\n" + "\n".join(f"- {k}" for k in kept)
+        raw, usage = self._call(
+            CLAIMIFY_INSTRUCTION,
+            text,
+            ClaimifyResult.model_json_schema(),
+            max_bytes=EXTRACTION_MAX_BYTES,
+        )
+        try:
+            return ClaimifyResult.model_validate_json(raw), usage
+        except ValidationError:
+            raise_fault("memory.invalid", "invalid claimify schema")
+
+
+EXTRACTION_MAX_BYTES = 12000
+
+SELECTION_INSTRUCTION = (
+    "You are the Selection step of a claim extractor. Consider only statements "
+    "inside TARGET; HEADER, PREVIOUS and NEXT are context. Keep specific, "
+    "verifiable assertions: events, states, decisions, quantities, dates, "
+    "policies, relationships, changes of state. An attributed stance "
+    "('X said/believes Y') is a keep. Do not weaken what is said: winning is "
+    "not participating. Drop unattributed opinion, advice, hypotheticals, "
+    "generic truisms, questions, section intros/conclusions, statements "
+    "without information, ambiguous statements and boilerplate, using the "
+    "matching drop_* outcome. When unsure prefer keep_flagged. For each "
+    "candidate copy source_span verbatim from TARGET."
+)
+
+CLAIMIFY_INSTRUCTION = (
+    "You are the Claimify step of a claim extractor. Turn each KEPT statement "
+    "into standalone claims a reader understands without the surrounding text. "
+    "Use only the supplied text, never outside knowledge. Resolve pronouns and "
+    "partial names from the text; add only words that appear in it. Never drop "
+    "names, numbers, ordinals, negation or conditions. Preserve attribution: "
+    "'Nate said he won' never becomes 'Nate won'; set attributed=true for such "
+    "claims. If several interpretations are plausible, omit the claim. Do not "
+    "merge independently dated events or different speakers. quotes: one to "
+    "four exact substrings of TARGET supporting the claim, the first one "
+    "inside a KEPT statement. valid_from/valid_until: ISO dates (YYYY, "
+    "YYYY-MM or YYYY-MM-DD) only when the text states when it held, else null."
+)

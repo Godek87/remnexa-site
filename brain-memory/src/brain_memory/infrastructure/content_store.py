@@ -13,6 +13,7 @@ from brain_memory.domain.content import ContentQuote, TextPart
 
 if TYPE_CHECKING:
     from brain_memory.domain.models import EvidenceRef, Freshness
+from brain_memory.infrastructure.claim_store import erase as erase_claims
 from brain_memory.infrastructure.content_messages import PostgresMessages
 from brain_memory.infrastructure.transcript_schema import erase as erase_speech
 
@@ -67,6 +68,7 @@ class PostgresContent(PostgresMessages):
                 ),
                 (*self.scope, identifier),
             )
+            erase_claims(conn, self.scope, identifier)
             speech_bytes = erase_speech(conn, self.scope, identifier)
             self._reserve(conn, -asset.manifest.size - speech_bytes)
 

@@ -3,7 +3,12 @@ name = "brain-memory"
 version = "0.2.0a1"
 description = "Brain Engine: sourced and versioned memory foundation"
 requires-python = ">=3.14"
-dependencies = ["brain-fabric", "brain-data", "pydantic>=2.12"]
+dependencies = [
+    "brain-fabric",
+    "brain-data",
+    "pydantic>=2.12",
+    "markdown-it-py>=4,<5",
+]
 
 [project.scripts]
 remnexa = "brain_memory.interfaces.cli:main"

@@ -18,6 +18,7 @@ from brain_memory.domain.content import (
 )
 from brain_memory.domain.text_parts import TextPartitioner
 from brain_memory.infrastructure.content_base import ContentDatabase
+from brain_memory.infrastructure.work_store import CLAIMABLE_MEDIA, enqueue_if_installed
 
 if TYPE_CHECKING:
     import psycopg
@@ -128,6 +129,10 @@ class PostgresAssets(ContentDatabase):
             if ready.evidence is None:
                 raise_fault("memory.unavailable", "ready evidence missing")
             self._intent(conn, context, "asset", ready.evidence)
+            if ready.manifest.media_type in CLAIMABLE_MEDIA:
+                enqueue_if_installed(
+                    conn, self.scope, identifier, ready.manifest.sha256
+                )
             return ready
 
     def _verify_stream(self, conn: psycopg.Connection, asset: AssetStatus) -> None:
