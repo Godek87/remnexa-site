@@ -115,6 +115,30 @@ the identical `PUT /journal/{source_id}` request, then processing it. Failed job
 remain visible. A restored pending/running job is marked
 `restore_requires_requeue`, so the operator explicitly queues it again.
 
+### Consolidation (short-term → long-term)
+
+```sh
+W="python -m brain_memory.interfaces.work_cli --directory D --namespace work --key-file D/owner.token"
+$W init                 # installs work, claim and consolidation storage (FORCE RLS)
+$W consolidate          # queue one pass and run it now (no model)
+$W consolidate --consolidation-model   # optional: local model proposes, grounding decides
+$W decisions --after 0  # append-only decision log, JSON lines
+$W longterm             # long-term records visible now, with open conflicts
+```
+
+Input: curated records of kind `raw`, `episode` and `intention` without a final
+decision. Every record gets one closed decision (`promote`, `merge`, `keep`,
+`expire`, `conflict`) and a closed reason. Short-term records are never changed.
+An accepted Activity `task.completed` event queues a pass in the same
+transaction once both storages are installed. `run` also handles queued passes.
+There is no scheduler. The log is readable at
+`GET /v1/namespaces/{ns}/consolidation/decisions`; there is no HTTP or MCP trigger.
+Forgetting a source record hides every long-term record built from it, at every
+`known_at`. Erasing a source removes its evidence, and records left without
+evidence are deleted. The log keeps identifiers only. Its append-only trigger
+rejects UPDATE/DELETE; removing a tenant's rows needs a superuser session with
+`session_replication_role = replica`.
+
 ## API flow
 
 Every private request uses `Authorization: Bearer <contents of owner.token>`.

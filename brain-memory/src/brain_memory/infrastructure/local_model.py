@@ -15,6 +15,7 @@ from brain_memory.domain.claims import (
     ExtractionBundle,
     SelectionResult,
 )
+from brain_memory.domain.consolidation import Proposal
 from brain_memory.domain.learning import (
     Extraction,
     ModelAnswer,
@@ -220,6 +221,19 @@ class OllamaMemory:
         except ValidationError:
             raise_fault("memory.invalid", "invalid answer schema")
 
+    def propose(self, text: str) -> tuple[Proposal, ModelUsage]:
+        """Consolidation proposal; grounding is checked by the caller."""
+        raw, usage = self._call(
+            PROPOSE_INSTRUCTION,
+            text,
+            Proposal.model_json_schema(),
+            max_bytes=EXTRACTION_MAX_BYTES,
+        )
+        try:
+            return Proposal.model_validate_json(raw), usage
+        except ValidationError:
+            raise_fault("memory.invalid", "invalid proposal schema")
+
     def select(self, bundle: ExtractionBundle) -> tuple[SelectionResult, ModelUsage]:
         """Selection step: verbatim target spans with one closed outcome each."""
         raw, usage = self._call(
@@ -251,6 +265,14 @@ class OllamaMemory:
 
 
 EXTRACTION_MAX_BYTES = 12000
+
+PROPOSE_INSTRUCTION = (
+    "Decide whether source_text states one durable fact or lesson worth keeping "
+    "in long-term memory. If yes, write it as one standalone statement using "
+    "only words from source_text (kind fact, or experience for a lesson "
+    "learned) and give one to four exact substrings of source_text as quotes. "
+    "If not, return an empty statement and no quotes."
+)
 
 ANSWER_INSTRUCTION = (
     "Answer the question in source_text in one short sentence. source_text has "

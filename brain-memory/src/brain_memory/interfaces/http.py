@@ -90,6 +90,9 @@ def create_app(runtime: CustomerRuntime) -> FastAPI:
     from brain_memory.interfaces.content_http import register_content
 
     register_content(app, runtime, access)
+    from brain_memory.interfaces.consolidation_http import register_consolidation
+
+    register_consolidation(app, runtime, access)
     from brain_memory.interfaces.speech_http import register_speech
 
     register_speech(app, runtime, access)

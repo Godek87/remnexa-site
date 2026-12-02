@@ -15,6 +15,7 @@ from brain_memory.infrastructure.activity_processing import PostgresActivityQueu
 from brain_memory.infrastructure.activity_read import ActivityReader
 from brain_memory.infrastructure.activity_schema import install, ready
 from brain_memory.infrastructure.object_guards import lock_activity, require_admission
+from brain_memory.infrastructure.work_store import enqueue_consolidation_if_installed
 
 if TYPE_CHECKING:
     from brain_fabric.domain.context import BrainContext
@@ -213,6 +214,8 @@ class PostgresActivityLedger(ActivityReader):
             "VALUES(%s,%s,%s,%s,false,%s::jsonb)",
             (*self.scope, entry.identifier, entry.ordinal, pointer.model_dump_json()),
         )
+        if payload.event_type == "task.completed":
+            enqueue_consolidation_if_installed(conn, self.scope, entry.identifier)
         conn.execute(
             "UPDATE remnexa_activity_clock_v1 SET ordinal=%s WHERE tenant_id=%s AND "
             "namespace_key=%s",

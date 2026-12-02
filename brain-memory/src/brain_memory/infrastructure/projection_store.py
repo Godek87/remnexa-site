@@ -283,6 +283,9 @@ class PostgresProjectionStore:
             if dependents <= removed:
                 break
             removed |= dependents
+        from brain_memory.infrastructure.consolidation_store import purge_derived
+
+        purge_derived(conn, self.key, removed)
         updated = state.model_copy(
             update={
                 "generation": state.generation + 1,

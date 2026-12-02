@@ -1992,6 +1992,69 @@
         ]
       }
     },
+    "/v1/namespaces/{namespace}/consolidation/decisions": {
+      "get": {
+        "summary": "Decisions",
+        "description": "Append-only log page: record, decision, reason, versions, time.",
+        "operationId": "decisions_v1_namespaces__namespace__consolidation_decisions_get",
+        "security": [
+          {
+            "MemoryAPIKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LoggedDecision"
+                  },
+                  "title": "Response Decisions V1 Namespaces  Namespace  Consolidation Decisions Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/namespaces/{namespace}/speech/requests/{identifier}": {
       "put": {
         "summary": "Request",
@@ -3765,6 +3828,16 @@
         "title": "ContentQuote",
         "description": "Exact interval citations collapse overlap onto the parent original."
       },
+      "Decision": {
+        "type": "string",
+        "enum": [
+          "promote",
+          "merge",
+          "keep",
+          "expire",
+          "conflict"
+        ]
+      },
       "Digest": {
         "type": "string",
         "pattern": "^[0-9a-f]{64}$"
@@ -4213,6 +4286,78 @@
         ],
         "title": "JournalReadout",
         "description": "Доказательный контекст; фрагменты, конфликты и неполнота видны вызывающему."
+      },
+      "LoggedDecision": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id"
+          },
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/Decision"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "rules_version": {
+            "type": "string",
+            "title": "Rules Version",
+            "default": "bm-consolidate-1:exact-repeat-expiry-topic-conflict"
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Version"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "revision",
+          "decision",
+          "reason",
+          "seq"
+        ],
+        "title": "LoggedDecision",
+        "description": "A decision as stored, with its position in the log."
       },
       "MediaType": {
         "type": "string",
@@ -5326,6 +5471,21 @@
         "type": "object",
         "title": "ProvenanceVersions",
         "description": "Версии, при которых произведён артефакт (заполняются по применимости)."
+      },
+      "Reason": {
+        "type": "string",
+        "enum": [
+          "repeated_across_sources",
+          "model_grounded",
+          "same_statement",
+          "exact_duplicate",
+          "single_source",
+          "ungrounded_quote",
+          "evidence_kind_differs",
+          "not_promotable_kind",
+          "valid_until_passed",
+          "contradicts_active_fact"
+        ]
       },
       "Resolution": {
         "properties": {

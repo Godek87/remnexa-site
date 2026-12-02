@@ -8,7 +8,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 from uuid import uuid4
 
-from brain_memory.domain.work import CLAIM_WORK, WorkItem, WorkLease, WorkPolicy
+from brain_memory.domain.work import (
+    CLAIM_WORK,
+    CONSOLIDATE_SUBJECT,
+    CONSOLIDATE_WORK,
+    WorkItem,
+    WorkLease,
+    WorkPolicy,
+)
 from brain_memory.infrastructure.optional_schema import OptionalSchema
 
 if TYPE_CHECKING:
@@ -240,6 +247,30 @@ def enqueue_if_installed(
     if installed is None or installed[0] is None:
         return False
     enqueue_in(conn, scope, CLAIM_WORK, asset_id, sha256)
+    return True
+
+
+def enqueue_consolidation_if_installed(
+    conn: psycopg.Connection, scope: tuple[str, str], version: str
+) -> bool:
+    """Queue a consolidation pass in the caller's transaction when installed."""
+    row = conn.execute(
+        "SELECT to_regclass('remnexa_work_schema_v1'),"
+        "to_regclass('remnexa_consolidation_schema_v1')"
+    ).fetchone()
+    if row is None or row[0] is None or row[1] is None:
+        return False
+    for table in ("remnexa_work_schema_v1", "remnexa_consolidation_schema_v1"):
+        if (
+            conn.execute(
+                f"SELECT 1 FROM {table} WHERE tenant_id=%s "  # noqa: S608
+                "AND namespace_key=%s",
+                scope,
+            ).fetchone()
+            is None
+        ):
+            return False
+    enqueue_in(conn, scope, CONSOLIDATE_WORK, CONSOLIDATE_SUBJECT, version)
     return True
 
 

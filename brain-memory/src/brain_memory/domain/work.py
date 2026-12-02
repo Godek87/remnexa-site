@@ -19,6 +19,8 @@ type WorkCode = str
 
 CLAIM_WORK = "claims.extract"
 CLAIM_EMBED = "claims.embed"
+CONSOLIDATE_WORK = "memory.consolidate"
+CONSOLIDATE_SUBJECT = "namespace"
 KIND_PATTERN = r"^[a-z][a-z0-9_.-]{0,63}$"
 CODE_PATTERN = r"^[a-z][a-z0-9_.-]{0,63}$"
 
