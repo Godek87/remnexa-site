@@ -432,3 +432,5 @@ body[data-product="Remnexa"] .header-inner{min-height:78px}
 .rx-live em{font-family:inherit}
 .z-integration>*{min-width:0}.z-integration code{overflow-wrap:anywhere}
 @media(max-width:760px){.rx-live{padding:18px 18px 90px}.rx-live-stage{grid-template-columns:1fr;min-height:0}.rx-msg{max-width:92%}}
+.rx-film{display:block;width:100%;aspect-ratio:16/9;border-radius:22px;background:#1c1428;box-shadow:0 40px 80px #1e123340;margin-top:8px}
+@media(max-width:760px){.rx-film{border-radius:14px}}

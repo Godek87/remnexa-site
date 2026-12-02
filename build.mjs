@@ -13,7 +13,7 @@ writeFileSync(join(dist, 'developers.html'), developerDocs(product));
 writeFileSync(join(dist, 'product-guide.md'), markdown(product));
 writeFileSync(join(dist, 'favicon.svg'), favicon(product));
 mkdirSync(join(dist,'assets'),{recursive:true});
-for (const file of ['oxbow.jpg','andes.jpg','twilight.jpg']) copyFileSync(join(root,'assets',file), join(dist,'assets',file));
+for (const file of ['oxbow.jpg','andes.jpg','twilight.jpg','remnexa-film.mp4','remnexa-film-poster.jpg']) copyFileSync(join(root,'assets',file), join(dist,'assets',file));
 for (const file of ['base.css','product.css','remnexa.css','site.js','logic.mjs']) copyFileSync(join(root,'shared',file), join(dist,file));
 for (const file of ['lucide.js','LUCIDE-LICENSE']) copyFileSync(join(root,'vendor',file), join(dist,file));
 writeFileSync(join(dist, 'robots.txt'), 'User-agent: *\nDisallow:\n');
