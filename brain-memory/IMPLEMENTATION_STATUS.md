@@ -25,6 +25,24 @@ Preserved constraints: Python standard, existing ports and legacy REST, no raw
 keys in browser, no local source-kit or ZIP publication. Current development and
 reviewed commits use main as directed by the owner.
 
+## CMM-inspired slice (2026-12-02)
+
+Ideas from Sakana AI "Continuous Memory Machines"; no external code or data.
+Three commits on main, each with an openspec change (criteria before code) and
+a REPORT.md:
+
+| Part | Delivered | Verified by | Open |
+|---|---|---|---|
+| A relevance floor (`369f233`) | `min_score`, `dropped_by_threshold`, `below_threshold` through REST/SDKs/MCP; AGENT_SKILL rules | unit + live PostgreSQL tests (hidden documents give no counts), SDK/MCP tests, floor table on fixtures | default stays unset; measure with a live vector channel |
+| B paired evaluation (`fb9d073`) | `remnexa eval-paired`, traces, regrade, report | unit/integration tests; real runs from an empty install with qwen3.5 4b and 9b (16 synthetic questions: 1.00 vs 0.25) | claim-search path, real question set, judge model |
+| C consolidation (`c5dfc41`) | `memory.consolidate`, long-term records, evidence, append-only decision log, CLI, read-only REST log | 13 acceptance tests on live PostgreSQL (duplicate, ungrounded, conflict, repeat, forget, erasure, time, evidence kind, crash/stale lease, RLS, task.completed, surfaces) | live model tier, paraphrases, long-term in recall/search |
+
+Checks after part C: Ruff and format clean, strict mypy 187 files, pytest
+196 passed (one upstream TestClient deprecation warning), Python SDK tests
+passed, TypeScript SDK 31 passed. The commit for part A also carried earlier
+uncommitted claim-search/MCP/deploy work it depends on. Backup dumps under
+`deploy/deploy/backups` stay uncommitted.
+
 ## Full implementation sequence
 
 | Stage | Status | Evidence / next result |

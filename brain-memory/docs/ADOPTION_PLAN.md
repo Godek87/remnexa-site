@@ -82,6 +82,29 @@ Never reuse the names "RememberStack"/"remember"; attribution lives in
     recorded provider requests. LoCoMo is CC BY-NC: no public commercial
     numbers without legal review.
 
+## CMM-inspired additions (Sakana AI, ideas only, 2026-12-02)
+
+13. **Relevance floor** — optional `min_score` on fused RRF, counter
+    `dropped_by_threshold`, outcome `below_threshold`; REST, Py/TS SDK, MCP
+    `memory_claims`; "when not to call memory" in AGENT_SKILL. DONE, default
+    unset. Measured (`evaluation/relevance_floor.py`): a rank-based floor
+    cannot reject an irrelevant top-1 hit on one channel. Open: live vector
+    channel, a labelled question set. `openspec/changes/add-claim-relevance-floor`.
+14. **Paired with/without memory** — `remnexa eval-paired`: same model, options
+    and instruction; context from journal search vs. empty; JSONL traces,
+    regrade, report. DONE on a synthetic 16-question set (qwen3.5 4b/9b: 1.00
+    vs 0.25, memory worse 0; no significance claimed). Open: claim-search path
+    with model extraction, a non-synthetic set, a separate judge.
+    `openspec/changes/add-paired-memory-eval`.
+15. **Consolidation** — `memory.consolidate` work (Activity `task.completed`,
+    operator CLI): curated raw/episode/intention records → long-term facts or
+    experience with evidence links; closed decisions and reasons; append-only
+    RLS log; grounding gate for the optional model tier; forget hides and
+    erasure purges derived records. DONE (deterministic tier on live
+    PostgreSQL; model tier with a fake proposer only). Open: live model tier,
+    paraphrase detection, long-term records in `/recall`/`/search`, conflict
+    resolution (manual by design). `openspec/changes/add-memory-consolidation`.
+
 ## Do not adopt
 
 SQL sandbox for agents (later, if ever), pg_textsearch, model-built document

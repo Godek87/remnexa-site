@@ -185,12 +185,12 @@ remnexa eval-paired --directory D --output out --model qwen3.5:4b-q4_K_M
 
 ## Тесты и проверки кода
 
-- **Python:** `pytest` 158 passed, из них 101 интеграционный (живой
-  PostgreSQL с FORCE RLS и Ollama).
+- **Python:** `pytest` 196 passed (2026-12-02, после частей A–C;
+  живой PostgreSQL с FORCE RLS и Ollama).
 - **Статические проверки:** `ruff check .` и `ruff format --check .` чистые,
-  `mypy` (strict) 177 файлов без ошибок.
+  `mypy` (strict) 187 файлов без ошибок.
 - **SDK:** Python-тесты проходят (12 live-тестов пропущены, им нужен сервер),
-  TypeScript 30/30.
+  TypeScript 31/31.
 - **Изменения конфигурации ruff:**
   - `sdk/` исключён из корневого конфига. Это отдельный пакет под Python ≥3.9,
     правила py314 переписали бы его в несовместимый синтаксис. До этого
