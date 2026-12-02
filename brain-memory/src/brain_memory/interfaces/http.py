@@ -13,6 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import AwareDatetime
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from brain_memory.application.intake import EpisodeIntake
 from brain_memory.application.understanding import UnderstandingMemory
@@ -25,6 +26,7 @@ from brain_memory.domain.models import (
 from brain_memory.domain.retrieval import MemoryQuestion, MemoryReadout
 from brain_memory.domain.source_ledger import NamespaceExport, SourceEntry, SourceInput
 from brain_memory.infrastructure.postgres import PostgresMemoryStore
+from brain_memory.interfaces.errors import code_for_status, envelope
 from brain_memory.interfaces.runtime import Access, CustomerRuntime
 from brain_memory.interfaces.transport import BoundedTransport
 
@@ -258,29 +260,36 @@ def _archive_routes(
 
 
 def _errors(app: FastAPI) -> None:
-    """Переводит ошибки границ без source text, credentials и stack trace."""
+    """One envelope for every boundary error, without source text or secrets."""
+
+    def reply(
+        code: str, detail: str | None = None, status: int | None = None
+    ) -> JSONResponse:
+        known, body = envelope(code, detail)
+        return JSONResponse(body, status_code=status or known)
 
     @app.exception_handler(FaultError)
     async def fault(_request: Request, exc: FaultError) -> JSONResponse:
-        status = {
-            "memory.invalid": 422,
-            "memory.denied": 403,
-            "memory.conflict": 409,
-            "memory.limit": 429,
-            "memory.unavailable": 503,
-        }.get(exc.fault.type, 503)
-        return JSONResponse({"error": exc.fault.type}, status_code=status)
+        return reply(exc.fault.type)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(
+        _request: Request, exc: StarletteHTTPException
+    ) -> JSONResponse:
+        response = reply(
+            code_for_status(exc.status_code), str(exc.detail), exc.status_code
+        )
+        response.headers.update(exc.headers or {})
+        return response
 
     @app.exception_handler(RequestValidationError)
     async def validation(
         _request: Request, _exc: RequestValidationError
     ) -> JSONResponse:
-        return JSONResponse(
-            {"error": "invalid_request", "help": "See /openapi.json"}, status_code=422
-        )
+        return reply("invalid_request", "See /openapi.json")
 
     async def unavailable(_request: Request, _exc: Exception) -> JSONResponse:
-        return JSONResponse({"error": "dependency_unavailable"}, status_code=503)
+        return reply("dependency_unavailable")
 
     app.add_exception_handler(psycopg.Error, unavailable)
     app.add_exception_handler(KeyError, unavailable)

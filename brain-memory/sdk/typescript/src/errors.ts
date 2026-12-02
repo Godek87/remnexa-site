@@ -15,12 +15,19 @@ export class APIStatusError extends RemnexaError {
   readonly status: number;
   readonly body: unknown;
   readonly requestId: string | undefined;
+  /** From the error envelope: may the identical request be retried? */
+  readonly retryable: boolean | undefined;
+  /** From the error envelope, e.g. "retry_with_backoff", "fix_request", "ask_operator". */
+  readonly agentAction: string | undefined;
 
   constructor(message: string, status: number, body?: unknown, requestId?: string) {
     super(`${status}: ${message}${requestId ? ` (request_id=${requestId})` : ""}`);
     this.status = status;
     this.body = body;
     this.requestId = requestId;
+    const envelope = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+    this.retryable = typeof envelope.retryable === "boolean" ? envelope.retryable : undefined;
+    this.agentAction = typeof envelope.agent_action === "string" ? envelope.agent_action : undefined;
   }
 }
 

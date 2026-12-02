@@ -7,33 +7,48 @@ import hashlib
 import json
 import time
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import psycopg
 from brain_data.infrastructure.secret_store import FileSecretStore
 from brain_fabric.domain.fault import FaultError
 
 from brain_memory.application.claim_extraction import ClaimExtractor
-from brain_memory.application.work import ClaimExtractionWork, run_once
-from brain_memory.domain.work import CLAIM_WORK
+from brain_memory.application.claim_search import search_claims
+from brain_memory.application.work import (
+    ClaimEmbeddingWork,
+    ClaimExtractionWork,
+    WorkHandler,
+    run_once,
+)
+from brain_memory.domain.claim_search import ClaimQuery
+from brain_memory.domain.work import CLAIM_EMBED, CLAIM_WORK
 from brain_memory.infrastructure import claim_schema, work_store
 from brain_memory.infrastructure.asset_text import PostgresAssetText
+from brain_memory.infrastructure.claim_reader import PostgresClaimReader
 from brain_memory.infrastructure.claim_store import PostgresClaimStore
 from brain_memory.infrastructure.local_model import OllamaMemory
 from brain_memory.infrastructure.optional_schema import SchemaUnavailableError
 from brain_memory.interfaces.config import load_config
 from brain_memory.interfaces.runtime import CustomerRuntime
 
+if TYPE_CHECKING:
+    from brain_memory.domain.models import MemoryNamespace
+
 IDLE_SECONDS = 5.0
 
 
 def main() -> None:
-    """Explicit install, status, dead-letter replay and a bounded worker loop."""
+    """Install, status, dead-letter replay, a bounded worker loop and claim search."""
     parser = argparse.ArgumentParser(prog="remnexa-work")
-    parser.add_argument("command", choices=("init", "status", "replay", "run"))
+    parser.add_argument(
+        "command", choices=("init", "status", "replay", "run", "search")
+    )
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--key-file", type=Path, required=True)
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--subject", help="asset id for replay")
+    parser.add_argument("--query", help="text for search")
     parser.add_argument("--forever", action="store_true", help="keep polling")
     args = parser.parse_args()
     try:
@@ -60,6 +75,17 @@ def _run(args: argparse.Namespace) -> None:
     if args.command == "init":
         work_store.install(scoped, space)
         claim_schema.install(scoped, space)
+    if args.command == "search":
+        if not args.query:
+            raise ValueError("search requires --query")
+        vectors = runtime.claim_vectors(space)
+        answer = search_claims(
+            ClaimQuery(text=args.query),
+            PostgresClaimReader(scoped, space),
+            {"vector": vectors} if vectors else None,
+        )
+        print(answer.model_dump_json())
+        return
     ledger = work_store.PostgresWorkLedger(scoped, space)
     if args.command == "replay":
         if not args.subject:
@@ -67,21 +93,7 @@ def _run(args: argparse.Namespace) -> None:
         print(json.dumps({"replayed": ledger.replay(CLAIM_WORK, args.subject)}))
         return
     if args.command == "run":
-        if runtime.config.local_model is None:
-            raise ValueError("local model not configured")
-        work = ClaimExtractionWork(
-            ClaimExtractor(OllamaMemory(runtime.config.local_model)),
-            PostgresClaimStore(scoped, space),
-            PostgresAssetText(scoped, space),
-        )
-        while True:
-            item = run_once(ledger, {CLAIM_WORK: work})
-            if item is not None:
-                print(json.dumps(item.model_dump(mode="json")), flush=True)
-            elif not args.forever:
-                break
-            else:
-                time.sleep(IDLE_SECONDS)
+        _work(runtime, space, ledger, forever=args.forever)
     print(
         json.dumps(
             {
@@ -90,6 +102,39 @@ def _run(args: argparse.Namespace) -> None:
             }
         )
     )
+
+
+def _work(
+    runtime: CustomerRuntime,
+    space: MemoryNamespace,
+    ledger: work_store.PostgresWorkLedger,
+    *,
+    forever: bool,
+) -> None:
+    if runtime.config.local_model is None:
+        raise ValueError("local model not configured")
+    scoped, vectors = runtime.scoped, runtime.claim_vectors(space)
+    handlers: dict[str, WorkHandler] = {
+        CLAIM_WORK: ClaimExtractionWork(
+            ClaimExtractor(OllamaMemory(runtime.config.local_model)),
+            PostgresClaimStore(
+                scoped, space, follow_up=(CLAIM_EMBED,) if vectors else ()
+            ),
+            PostgresAssetText(scoped, space),
+        )
+    }
+    if vectors is not None:
+        handlers[CLAIM_EMBED] = ClaimEmbeddingWork(vectors)
+    while True:
+        item = run_once(ledger, handlers)
+        if item is not None:
+            print(json.dumps(item.model_dump(mode="json")), flush=True)
+            continue
+        if vectors is not None:
+            vectors.sweep()
+        if not forever:
+            return
+        time.sleep(IDLE_SECONDS)
 
 
 if __name__ == "__main__":

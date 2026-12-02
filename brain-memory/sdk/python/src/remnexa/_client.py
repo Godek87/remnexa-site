@@ -76,6 +76,7 @@ class _Base:
         self.outcomes = Outcomes(self)
         self.resolutions = Resolutions(self)
         self.namespaces = Namespaces(self)
+        self.claims = Claims(self)
 
     def __repr__(self) -> str:  # never print the key
         return f"{type(self).__name__}(base_url={self.base_url!r}, namespace={self.namespace!r})"
@@ -403,6 +404,20 @@ class Namespaces(_Resource):
     def list(self) -> Any:
         """Namespaces this key can see."""
         return self._c._request("GET", "/v1/namespaces")
+
+
+class Claims(_Resource):
+    def search(self, text: str, *, documents: Optional[List[str]] = None, limit: Optional[int] = None,
+               max_chars: Optional[int] = None, min_score: Optional[float] = None,
+               namespace: Optional[str] = None) -> Any:
+        """Cited claims from uploaded documents. Each hit has citation.document_version
+        (sha256 of the exact original) and character spans. `outcome` explains an empty
+        answer: known_empty, unknown_entity, boundary (not extracted yet / stale) or
+        below_threshold (only matches under `min_score`, a floor on the fused RRF
+        score; their count is in dropped_by_threshold)."""
+        body = _drop_none({"text": text, "documents": documents, "limit": limit,
+                           "max_chars": max_chars, "min_score": min_score})
+        return self._c._request("POST", f"{self._c._ns(namespace)}/content/claims/search", json=body)
 
 
 def evidence_ref(entry: JSON) -> JSON:

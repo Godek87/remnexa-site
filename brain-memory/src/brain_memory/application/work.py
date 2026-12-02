@@ -83,3 +83,22 @@ class ClaimExtractionWork:
             markdown,
             lease=lease,
         )
+
+
+class VectorIndex(Protocol):
+    """Embeds one document version's claims, completing the lease atomically."""
+
+    def index(self, lease: WorkLease) -> int:
+        """Number of claims embedded."""
+
+
+class ClaimEmbeddingWork:
+    """Embeds the claims of exactly the leased document version."""
+
+    def __init__(self, index: VectorIndex) -> None:
+        """Bind the namespace's vector index."""
+        self.index = index
+
+    def __call__(self, lease: WorkLease) -> None:
+        """Raises ``WorkError`` if the version's claims are gone."""
+        self.index.index(lease)

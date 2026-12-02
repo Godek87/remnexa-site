@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import ipaddress
 import logging
 import os
 import secrets
@@ -71,6 +72,25 @@ def initialize(directory: Path, tenant: str, database_file: Path) -> None:
     issue_key(directory, "owner", directory / "owner.token")
 
 
+def bind_host(
+    host: str, *, public: bool, config: ServerConfig, secrets_dir: Path
+) -> str:
+    """Loopback by default; any other address only with --public and real keys."""
+    try:
+        loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = False
+    if loopback:
+        return host
+    if not public:
+        raise ValueError("non-loopback bind requires --public")
+    if not config.keys or any(
+        not (secrets_dir / key.credential_ref).is_file() for key in config.keys.values()
+    ):
+        raise ValueError("public bind requires an issued credential for every key")
+    return host
+
+
 def main() -> None:
     """Запускает только явную операторскую команду; секреты не выводятся."""
     parser = argparse.ArgumentParser(prog="remnexa")
@@ -96,6 +116,10 @@ def main() -> None:
     parser.add_argument("--key-id", default="owner")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--port", type=int, default=8811)
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument(
+        "--public", action="store_true", help="allow a non-loopback bind"
+    )
     parser.add_argument("--input", type=Path)
     parser.add_argument("--key-file", type=Path)
     parser.add_argument("--namespace", default="default")
@@ -145,13 +169,19 @@ def _execute(args: argparse.Namespace) -> None:
     if args.command == "init-db":
         runtime.initialize()
         return
+    host = bind_host(
+        args.host,
+        public=args.public,
+        config=config,
+        secrets_dir=args.directory / "secrets",
+    )
     import uvicorn
 
     from brain_memory.interfaces.http import create_app
 
     uvicorn.run(
         create_app(runtime),
-        host="127.0.0.1",
+        host=host,
         port=args.port,
         workers=1,
         access_log=False,

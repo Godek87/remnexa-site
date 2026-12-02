@@ -32,7 +32,7 @@ def text(result):
 async def test_lists_read_only_tools_by_default():
     async with Client(make(lambda r: httpx.Response(200, json={}))) as c:
         tools = {t.name: t for t in (await c.list_tools()).tools}
-    assert set(tools) == {"memory_search", "memory_ask", "memory_recall", "memory_get_source",
+    assert set(tools) == {"memory_search", "memory_claims", "memory_ask", "memory_recall", "memory_get_source",
                           "memory_history", "memory_jobs", "memory_select_method"}
     assert all(t.annotations.read_only_hint for t in tools.values())
 
@@ -98,3 +98,40 @@ async def test_add_puts_journal_revision():
 @pytest.fixture
 def anyio_backend():
     return "asyncio"
+
+
+@pytest.mark.anyio
+async def test_claims_tool_and_error_guidance():
+    seen = {}
+
+    def handler(req: httpx.Request):
+        seen["url"], seen["body"] = str(req.url), json.loads(req.content)
+        if seen["body"]["text"] == "deny":
+            return httpx.Response(403, json={"error": "memory.denied", "retryable": False,
+                                             "agent_action": "ask_operator"})
+        return httpx.Response(200, json={"outcome": "known_empty", "hits": [], "channels": ["lexical"],
+                                         "nominated": 0, "dropped_by_hydration": 0, "truncated": False})
+
+    async with Client(make(handler)) as c:
+        res = await c.call_tool("memory_claims", {"query": "payment", "documents": ["contract"]})
+        denied = await c.call_tool("memory_claims", {"query": "deny"})
+    assert "known_empty" in text(res)
+    assert seen["url"] == "http://rx.test/v1/namespaces/project/content/claims/search"
+    assert seen["body"] == {"text": "deny", "limit": 10}
+    assert denied.is_error and "agent_action=ask_operator" in text(denied)
+
+
+@pytest.mark.anyio
+async def test_claims_tool_forwards_min_score():
+    bodies = []
+
+    def handler(req: httpx.Request):
+        bodies.append(json.loads(req.content))
+        return httpx.Response(200, json={"outcome": "below_threshold", "hits": [], "channels": ["lexical"],
+                                         "nominated": 2, "dropped_by_hydration": 0,
+                                         "dropped_by_threshold": 2, "truncated": False})
+
+    async with Client(make(handler)) as c:
+        res = await c.call_tool("memory_claims", {"query": "payment", "min_score": 0.02})
+    assert "below_threshold" in text(res)
+    assert bodies == [{"text": "payment", "limit": 10, "min_score": 0.02}]

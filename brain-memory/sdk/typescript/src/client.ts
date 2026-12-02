@@ -71,6 +71,7 @@ export class Remnexa {
   readonly outcomes: Outcomes;
   readonly resolutions: Resolutions;
   readonly namespaces: Namespaces;
+  readonly claims: Claims;
   #headers: Record<string, string>;
   #fetch: typeof fetch;
 
@@ -99,6 +100,7 @@ export class Remnexa {
     this.outcomes = new Outcomes(this);
     this.resolutions = new Resolutions(this);
     this.namespaces = new Namespaces(this);
+    this.claims = new Claims(this);
   }
 
   /** Never expose the key when logged. */
@@ -394,6 +396,28 @@ export class Namespaces extends Resource {
   /** Namespaces this key can see. */
   async list(): Promise<any> {
     return this.c.request("GET", "/v1/namespaces");
+  }
+}
+
+export class Claims extends Resource {
+  /**
+   * Cited claims from uploaded documents: each hit carries citation.document_version
+   * (sha256 of the exact original) and spans. `outcome` explains an empty answer;
+   * `below_threshold` means only matches under `minScore` (a floor on the fused
+   * RRF score) existed, counted in `dropped_by_threshold`.
+   */
+  async search(
+    text: string,
+    opts: NS & { documents?: string[]; limit?: number; maxChars?: number; minScore?: number } = {},
+  ): Promise<any> {
+    const body = dropUndefined({
+      text,
+      documents: opts.documents,
+      limit: opts.limit,
+      max_chars: opts.maxChars,
+      min_score: opts.minScore,
+    });
+    return this.c.request("POST", `${this.c.ns(opts.namespace)}/content/claims/search`, { body });
   }
 }
 

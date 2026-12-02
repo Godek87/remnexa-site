@@ -13,6 +13,8 @@ TABLES = (
     "remnexa_claim_extraction_v1",
     "remnexa_claim_chunk_v1",
     "remnexa_claim_v1",
+    "remnexa_claim_vector_v1",
+    "remnexa_claim_vector_outbox_v1",
 )
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS remnexa_claim_schema_v1 (
@@ -47,6 +49,25 @@ CREATE TABLE IF NOT EXISTS remnexa_claim_v1 (
  PRIMARY KEY(tenant_id,namespace_key,document_id,ordinal),
  FOREIGN KEY(tenant_id,namespace_key,input_hash)
   REFERENCES remnexa_claim_extraction_v1(tenant_id,namespace_key,input_hash)
+);
+ALTER TABLE remnexa_claim_v1 ADD COLUMN IF NOT EXISTS document_version text
+ CHECK(document_version ~ '^[0-9a-f]{64}$');
+CREATE INDEX IF NOT EXISTS remnexa_claim_v1_text
+ ON remnexa_claim_v1 USING gin(to_tsvector('simple', claim));
+CREATE TABLE IF NOT EXISTS remnexa_claim_vector_v1 (
+ tenant_id text NOT NULL, namespace_key text NOT NULL,
+ vector_id uuid NOT NULL,
+ collection text NOT NULL, document_id text NOT NULL,
+ ordinal integer NOT NULL CHECK(ordinal>=0),
+ PRIMARY KEY(tenant_id,namespace_key,vector_id)
+);
+CREATE INDEX IF NOT EXISTS remnexa_claim_vector_v1_doc
+ ON remnexa_claim_vector_v1(tenant_id,namespace_key,document_id);
+CREATE TABLE IF NOT EXISTS remnexa_claim_vector_outbox_v1 (
+ tenant_id text NOT NULL, namespace_key text NOT NULL,
+ vector_id uuid NOT NULL, collection text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(tenant_id,namespace_key,collection,vector_id)
 );
 """
 CLAIM_SCHEMA = OptionalSchema(name="claim", ddl=SCHEMA, tables=TABLES, lock=75681394031)

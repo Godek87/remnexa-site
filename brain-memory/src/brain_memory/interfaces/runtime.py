@@ -12,6 +12,7 @@ from brain_fabric.domain.fault import raise_fault
 
 from brain_memory.application.activity import ActivityMemory
 from brain_memory.application.activity_worker import ActivityWorker
+from brain_memory.application.claim_search import search_claims
 from brain_memory.application.content import ContentMemory
 from brain_memory.application.journal import LearningJournal
 from brain_memory.application.service import MemoryService
@@ -20,6 +21,8 @@ from brain_memory.domain.speech import SpeechError
 from brain_memory.infrastructure.activity_processing import PostgresActivityQueue
 from brain_memory.infrastructure.activity_schema import ready as activity_ready
 from brain_memory.infrastructure.activity_store import PostgresActivityLedger
+from brain_memory.infrastructure.claim_reader import PostgresClaimReader
+from brain_memory.infrastructure.claim_vectors import PostgresClaimVectors
 from brain_memory.infrastructure.content_schema import install as content_install
 from brain_memory.infrastructure.content_schema import ready as content_ready
 from brain_memory.infrastructure.content_store import PostgresContent
@@ -29,6 +32,7 @@ from brain_memory.infrastructure.customer_identity import (
     CustomerPermissions,
 )
 from brain_memory.infrastructure.journal_transport import JournalTransport
+from brain_memory.infrastructure.local_embedding import OllamaEmbedder
 from brain_memory.infrastructure.local_model import OllamaMemory
 from brain_memory.infrastructure.local_speech import WhisperCpp
 from brain_memory.infrastructure.postgres import PostgresMemoryStore
@@ -46,6 +50,7 @@ if TYPE_CHECKING:
     from brain_memory.application.learning_ports import SemanticMemory
     from brain_memory.application.ports import Clock, EvidenceVerifier, MemoryStore
     from brain_memory.application.speech_ports import TranscriptionProvider
+    from brain_memory.domain.claim_search import ClaimAnswer, ClaimQuery
     from brain_memory.domain.models import MemoryNamespace
     from brain_memory.interfaces.config import ServerConfig
 
@@ -278,6 +283,33 @@ class CustomerRuntime:
             access.context,
             self.permissions,
             lambda: self.credentials.check_snapshot(key_id, access.credential_hash),
+        )
+
+    def claim_vectors(self, namespace: MemoryNamespace) -> PostgresClaimVectors | None:
+        """Vector nominations when a local embedding model is configured."""
+        model = self.config.local_model
+        if model is None or model.embedding_model is None:
+            return None
+        return PostgresClaimVectors(
+            self.scoped,
+            namespace,
+            self.scoped.vector_backend(namespace.scope),
+            OllamaEmbedder(model),
+        )
+
+    def search_claims(self, access: Access, query: ClaimQuery) -> ClaimAnswer:
+        """Cited claim search limited to the key's content object binding."""
+        content = self.content(access)
+        content.authorize("content_read")
+        key = self.config.keys[access.context.actor.removeprefix("remnexa.")]
+        alias = next(
+            a for a, ns in self.config.namespaces.items() if ns == access.namespace
+        )
+        vectors = self.claim_vectors(access.namespace)
+        return search_claims(
+            query,
+            PostgresClaimReader(self.scoped, access.namespace, key.content[alias]),
+            {"vector": vectors} if vectors else None,
         )
 
     def speech(self, access: Access) -> SpeechMemory:

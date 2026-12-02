@@ -125,8 +125,9 @@ def complete(
     customer: ContentCustomer,
     identifier: str = "doc",
     text: bytes = b"A source original.",
+    objects: tuple[ObjectRef, ...] = (DOCUMENT,),
 ) -> AssetStatus:
-    customer.memory.begin(identifier, manifest(text))
+    customer.memory.begin(identifier, manifest(text, objects))
     for index, start in enumerate(range(0, len(text), CHUNK_BYTES)):
         customer.memory.upload(
             identifier, index, chunk(text[start : start + CHUNK_BYTES])

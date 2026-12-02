@@ -168,3 +168,18 @@ def test_async_client():
             return await rx.memory.search("x")
 
     assert asyncio.run(main())["facts"] == [1]
+
+
+def test_claims_min_score_is_sent_only_when_set():
+    bodies = []
+
+    def handler(req):
+        bodies.append(json.loads(req.content))
+        return httpx.Response(200, json={"outcome": "below_threshold", "hits": [],
+                                         "dropped_by_threshold": 2})
+
+    rx = make(handler)
+    rx.claims.search("payment")
+    out = rx.claims.search("payment", min_score=0.02)
+    assert bodies == [{"text": "payment"}, {"text": "payment", "min_score": 0.02}]
+    assert out["outcome"] == "below_threshold"

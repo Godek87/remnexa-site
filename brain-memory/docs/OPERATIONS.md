@@ -28,6 +28,52 @@ key is never printed. Existing installations are not reset. `init-db` is additiv
 `init-transport` invokes the existing Fabric administrative schema installer.
 The application uses the runtime credential only. No identity bootstrap SQL is run.
 
+`serve` binds `127.0.0.1` by default. Any other `--host` is refused unless
+`--public` is passed and every configured key has an issued credential; keep a
+TLS reverse proxy in front of a public bind.
+
+### Container (one command)
+
+The compose installation enables both channels. The owner key gets content
+rights (`content_*` with a binding to all objects). The `claims` worker runs
+document claim extraction, then embeddings (`nomic-embed-text`, pulled in host
+Ollama), then the vector sweep. To switch the vector channel off explicitly,
+set `REMNEXA_EMBEDDING_MODEL=` (empty) before the first `up.sh`. Claim search
+then stays lexical.
+
+Requires Docker with Compose v2, `openssl`, `python3` (for the check), and Ollama
+on the host with the configured model (`ollama list`; default
+`qwen3.5:4b-q4_K_M`, override with `REMNEXA_MODEL`). From the monorepo root:
+
+```sh
+brain-memory/deploy/up.sh        # secrets, build, migrate, start, wait healthy
+brain-memory/deploy/check.py     # live, ready, ingest → model → cited search → erase
+```
+
+`up.sh` generates the Postgres admin and runtime passwords once in
+`deploy/secrets/` (0600, git-ignored). It builds `remnexa:local` from the monorepo
+root, then runs these services:
+
+- `postgres` (pgvector image). On first start it creates the `brain_app` role
+  (NOSUPERUSER, NOBYPASSRLS) and the `vector` extension.
+- `setup`, one shot. It runs `remnexa init` and writes `local_model` into the
+  installation, then runs `init-transport` with the admin DSN and `init-db`.
+  Re-running it keeps the existing installation.
+- `api` and `worker`. They start only after `setup` succeeds. Each runs as a
+  non-root user with a read-only root filesystem and no capabilities.
+- `link`. It owns the network namespace shared by `api` and `worker`. It
+  publishes the API on `127.0.0.1:${REMNEXA_PORT:-8811}` only, and forwards
+  `127.0.0.1:11434` inside that namespace to the host's Ollama
+  (`MODEL_UPSTREAM`, default `host.docker.internal:11434`). The engine accepts
+  models only on loopback.
+
+The owner key is copied to `deploy/secrets/owner.token`. Stop with
+`docker compose -f brain-memory/deploy/compose.yaml down`. Add `-v` only to
+destroy all data. Verified on macOS with Docker Desktop 29.4 against an empty
+environment: volumes, secrets and image removed, then `up.sh` and `check.py`
+passed. Not verified on Linux: there, host Ollama must listen on an address the
+`host-gateway` reaches.
+
 In `config.json`, configure `local_model` with a model reported by `ollama list`:
 
 ```json
@@ -138,7 +184,41 @@ under operator control. Automated backup tombstone reconciliation is pending.
 The Fabric queue carries IDs and provenance, not original text; its immutable
 operational audit has a separate retention policy.
 
-## Verification and qualification
+## Backup and restore (compose stack)
+
+The logical `export`/`import` above refuses namespaces with content (the compose
+installation enables content), so the compose stack is backed up as a whole:
+
+```sh
+brain-memory/deploy/backup.sh [dir]   # pg_dump -Fc + /data/remnexa tar + secrets + SHA256SUMS
+docker compose -f brain-memory/deploy/compose.yaml down -v   # only for a real restore
+brain-memory/deploy/restore.sh <dir>  # empty stack only: checksums, pg_restore, data, up.sh
+brain-memory/deploy/check.py
+```
+
+The backup directory (0700) contains every live original, the database
+passwords and the installation directory with key digests. Store and retain it
+as you would the database itself. `restore.sh` refuses to run while the stack's
+volumes exist, and it stops on the first `pg_restore` error.
+
+Verified with `examples/demo/restore_check.py`. Two journal sources and two
+documents were seeded, one of each was erased, then each backup was restored
+into an empty stack:
+
+- **Backup taken after the erasure.** Kept records are back. Erased records stay
+  gone from search and from their GET endpoints.
+- **Backup taken before the erasure.** The erased records **come back**. There is
+  no automatic erasure reapplication yet. After such a restore the operator must
+  repeat every erasure issued since the backup:
+  `DELETE /sources/{id}` and `DELETE /content/asset/{id}`. Keep that list
+  outside the backup. Repeating the two DELETEs was verified to remove them
+  again.
+- **Vectors.** Erasure removes claims and their vector mappings at once. The
+  pgvector rows are queued and deleted by the `claims` worker's sweep only 1 hour
+  after erasure (fixed grace period). A backup taken inside that hour therefore
+  contains the vectors, unreachable by search, until the restored worker sweeps
+  them.
+
 
 ```sh
 uv run --frozen ruff format --check .

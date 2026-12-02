@@ -18,6 +18,7 @@ type WorkStatus = Literal["queued", "leased", "done", "dead"]
 type WorkCode = str
 
 CLAIM_WORK = "claims.extract"
+CLAIM_EMBED = "claims.embed"
 KIND_PATTERN = r"^[a-z][a-z0-9_.-]{0,63}$"
 CODE_PATTERN = r"^[a-z][a-z0-9_.-]{0,63}$"
 

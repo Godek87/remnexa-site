@@ -11,6 +11,8 @@ from uuid import uuid4
 
 from starlette.responses import JSONResponse
 
+from brain_memory.interfaces.errors import envelope
+
 if TYPE_CHECKING:
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
@@ -51,7 +53,7 @@ class BoundedTransport:
 
         try:
             if self._slots.locked():
-                await JSONResponse({"error": "busy"}, status_code=503)(
+                await JSONResponse(envelope("busy")[1], status_code=503)(
                     scope, receive, safe_send
                 )
                 return
@@ -81,14 +83,14 @@ class BoundedTransport:
                     size += len(chunk)
                     if size > MAX_BODY:
                         await JSONResponse(
-                            {"error": "body_too_large"}, status_code=413
+                            envelope("body_too_large")[1], status_code=413
                         )(scope, receive, send)
                         return
                     chunks.append(chunk)
                     if not message.get("more_body", False):
                         break
         except TimeoutError:
-            await JSONResponse({"error": "request_timeout"}, status_code=408)(
+            await JSONResponse(envelope("request_timeout")[1], status_code=408)(
                 scope, receive, send
             )
             return

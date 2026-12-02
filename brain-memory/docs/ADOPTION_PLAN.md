@@ -27,14 +27,34 @@ Never reuse the names "RememberStack"/"remember"; attribution lives in
    `python -m brain_memory.interfaces.work_cli init|status|replay|run`.
    Text/markdown `finalize` enqueues `claims.extract` keyed by sha256. DONE.
    Open: defer reasons, metrics export.
-5. **Retrieval** — nominate then confirm under RLS in one snapshot
-   (`dropped_by_hydration`), RRF with per-channel signals and id tie-break,
-   response envelope: structural citations, truncation,
-   negative = unknown_entity | known_empty | boundary.
+5. **Retrieval** — claims: lexical (GIN `to_tsvector('simple')`) plus any
+   outside nominator (hints only), RRF k=60 with per-channel ranks and
+   (document, ordinal) tie-break; confirm in one REPEATABLE READ read-only
+   snapshot against the ready original's sha256 (`dropped_by_hydration`);
+   envelope with citations (document, version, spans), count/char budgets,
+   `truncated`, negative = unknown_entity | known_empty | boundary.
+   `domain/claim_search.py`, `application/claim_search.py`,
+   `infrastructure/claim_reader.py`, `work_cli search --query`. DONE.
+   Vector channel: `claims.embed` work after extraction, loopback Ollama
+   `/api/embed` (`local_model.embedding_model`), brain-data `VectorBackend`
+   (pgvector default, Qdrant-compatible UUID ids), namespace mapping under
+   RLS, outbox + grace-period sweep so erasure and re-extraction delete
+   vectors. `infrastructure/claim_vectors.py`. DONE.
+   Open: HTTP/MCP surface (step 6); not yet run against a live embedding model.
 6. **Developer surfaces** — one error envelope (`code`, `retryable`,
    `agent_action`), one tool catalogue driving MCP/CLI/docs, readOnly and
    destructive hints, `--read-only`, `remnexa setup` for Claude Code/Cursor/
    Codex, agent skill text, `llms.txt`, 3-command quickstart.
+   **DONE (core):** `POST /content/claims/search` (content_read, limited to the
+   key's object binding: hidden documents leave no hits, hints or counts);
+   one envelope `{error, retryable, agent_action, detail?}` for every HTTP
+   error incl. transport (`interfaces/errors.py`); SDK `claims.search` (Py/TS)
+   with `retryable`/`agent_action` on errors; MCP `memory_claims` (read-only by
+   default, errors carry the guidance); `remnexa-mcp setup` for claude-code/
+   cursor/codex/claude-desktop (key in a 0600 file, never in host config);
+   `docs/AGENT_SKILL.md`, `docs/llms.txt`, 3-command quickstart in MCP.md.
+   Open: single tool catalogue generating MCP + CLI + docs; `llms.txt` not yet
+   published by the site build; PyPI/npm release.
 7. **Time model** — world time (valid_from/until + precision, half-open),
    said-on, belief time; read modes current/at/overlap/history with
    confirmed/possible match.
@@ -51,6 +71,12 @@ Never reuse the names "RememberStack"/"remember"; attribution lives in
     fail-closed public bind, container + one-shot migrate, shared rate limits,
     cost ledger + budgets that park work, forget sweep + reapply after restore,
     tested backups, queue/DLQ alerts.
+    Done: sha256 key digests with per-namespace scopes (pre-existing),
+    per-key rate limit (per process), fail-closed `serve --host/--public`,
+    compose stack (`deploy/up.sh`, `check.py`), backup/restore drill
+    (`deploy/backup.sh`/`restore.sh`; see READINESS.md). Open: erasure
+    reapplication after restoring an older backup, shared rate limits, cost
+    ledger/budgets, alerts.
 12. **Evaluation** — pinned protocol, stored traces, separate answer/judge,
     regrade without re-ingest, paired non-inferiority gate, replay of
     recorded provider requests. LoCoMo is CC BY-NC: no public commercial

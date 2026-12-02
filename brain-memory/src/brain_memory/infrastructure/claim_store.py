@@ -13,7 +13,7 @@ from brain_memory.domain.claims import (
 )
 from brain_memory.domain.work import LeaseLostError
 from brain_memory.infrastructure.claim_schema import ready
-from brain_memory.infrastructure.work_store import complete_in
+from brain_memory.infrastructure.work_store import complete_in, enqueue_in
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -29,9 +29,15 @@ if TYPE_CHECKING:
 class PostgresClaimStore:
     """Extractions are immutable by input hash; document claims are replaced."""
 
-    def __init__(self, scoped: ScopedPostgres, namespace: MemoryNamespace) -> None:
-        """Bind the trusted tenant and exact namespace at composition time."""
-        self.scoped, self.ns = scoped, namespace
+    def __init__(
+        self,
+        scoped: ScopedPostgres,
+        namespace: MemoryNamespace,
+        *,
+        follow_up: tuple[str, ...] = (),
+    ) -> None:
+        """Bind the namespace; ``follow_up`` work kinds are queued on each save."""
+        self.scoped, self.ns, self.follow_up = scoped, namespace, follow_up
         self.scope = (namespace.scope.tenant_id, namespace.key)
 
     def lookup(self, keys: tuple[str, ...]) -> Mapping[str, ChunkExtraction]:
@@ -53,14 +59,18 @@ class PostgresClaimStore:
         report: ExtractionReport,
         *,
         lease: WorkLease | None = None,
+        version: str | None = None,
     ) -> tuple[DocumentClaim, ...]:
         """Store extractions and replace the document's claims atomically.
 
         With a lease, the work item is completed in the same transaction and a
         lost lease rolls everything back, so stale work never overwrites newer.
+        ``version`` (the lease's, when leased) is the source sha256; only claims
+        whose version still matches the ready original are citable.
         """
         ready(self.scoped, self.ns)
         claims = document_claims(document_id, report)
+        version = lease.item.version if lease is not None else version
         with self.scoped.connection(self.ns.scope) as conn:
             if lease is not None and not complete_in(conn, self.scope, lease):
                 raise LeaseLostError
@@ -93,7 +103,7 @@ class PostgresClaimStore:
             for claim in claims:
                 conn.execute(
                     "INSERT INTO remnexa_claim_v1 VALUES"
-                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    "(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (
                         *self.scope,
                         document_id,
@@ -105,8 +115,12 @@ class PostgresClaimStore:
                         claim.attributed,
                         claim.valid_from,
                         claim.valid_until,
+                        version,
                     ),
                 )
+            if version is not None:
+                for kind in self.follow_up:
+                    enqueue_in(conn, self.scope, kind, document_id, version)
         return claims
 
     def claims(self, document_id: str) -> tuple[DocumentClaim, ...]:
@@ -158,7 +172,22 @@ def erase(conn: psycopg.Connection, scope: tuple[str, str], document_id: str) ->
     return removed
 
 
+def retire_vectors(
+    conn: psycopg.Connection, scope: tuple[str, str], document_id: str
+) -> None:
+    """Unmap a document's vectors and queue them for deletion from the index."""
+    conn.execute(
+        "WITH gone AS (DELETE FROM remnexa_claim_vector_v1 WHERE tenant_id=%s "
+        "AND namespace_key=%s AND document_id=%s RETURNING tenant_id,namespace_key,"
+        "vector_id,collection) INSERT INTO remnexa_claim_vector_outbox_v1"
+        "(tenant_id,namespace_key,vector_id,collection) SELECT * FROM gone "
+        "ON CONFLICT DO NOTHING",
+        (*scope, document_id),
+    )
+
+
 def _drop(conn: psycopg.Connection, scope: tuple[str, str], document_id: str) -> int:
+    retire_vectors(conn, scope, document_id)
     removed = conn.execute(
         "DELETE FROM remnexa_claim_v1 "
         "WHERE tenant_id=%s AND namespace_key=%s AND document_id=%s",

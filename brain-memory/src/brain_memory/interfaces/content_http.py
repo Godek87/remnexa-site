@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Path, Query
 
+from brain_memory.domain.claim_search import ClaimAnswer, ClaimQuery
 from brain_memory.domain.content import (
     AssetInput,
     AssetStatus,
@@ -79,6 +80,12 @@ def register_content(
         after: Annotated[int, Query(ge=-1)] = -1,
     ) -> tuple[TextPart, ...]:
         return runtime.content(current).parts(identifier, after)
+
+    @app.post(prefix + "/claims/search")
+    def search_claims(
+        query: ClaimQuery, current: Annotated[Access, Depends(access)]
+    ) -> ClaimAnswer:
+        return runtime.search_claims(current, query)
 
     _message_routes(app, runtime, access)
 

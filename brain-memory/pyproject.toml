@@ -34,6 +34,9 @@ packages = ["src/brain_memory"]
 [tool.ruff]
 line-length = 88
 target-version = "py314"
+# sdk/ is a separate distribution (Python >=3.9) with its own tests; py314 rules
+# would rewrite it into syntax older Pythons cannot import.
+extend-exclude = ["sdk"]
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "TCH", "RUF", "ANN", "S", "C90", "D"]
 ignore = ["D203", "D213", "RUF001", "RUF002", "RUF003"]
@@ -45,6 +48,8 @@ runtime-evaluated-base-classes = ["pydantic.BaseModel", "brain_memory.domain.mod
 max-complexity = 10
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D", "S101", "ANN"]
+# Operator scripts: local HTTP/docker calls and asserts as step checks.
+"{examples/demo,examples/bench,deploy}/*.py" = ["D", "S101", "S310", "S311", "S603", "S607", "C901"]
 [tool.mypy]
 python_version = "3.14"
 strict = true

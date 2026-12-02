@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
     import psycopg
     from brain_data.application.secrets import SecretStore
+    from brain_data.infrastructure.pgvector_backend import PgVectorBackend
     from brain_fabric.domain.scope import TenantScope
 
 
@@ -43,6 +44,14 @@ class CustomerPostgres(ScopedPostgres):
         """Открывает RLS-соединение с ограниченным временем ожидания."""
         with self._factory().connection(scope) as conn:
             yield conn
+
+    def vector_backend(self, scope: TenantScope) -> PgVectorBackend:
+        """Pgvector backend over this same late-resolved, time-limited pool."""
+        from brain_data.infrastructure.pgvector_backend import PgVectorBackend
+
+        backend = PgVectorBackend("", scope)
+        backend._scoped = self
+        return backend
 
     def verify_role_discipline(self) -> None:
         """Отклоняет SUPERUSER/BYPASSRLS через существующую проверку Fabric."""

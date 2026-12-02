@@ -14,6 +14,7 @@ import json
 import logging
 import os
 import sys
+from pathlib import Path
 from typing import Any, List, Optional
 
 from mcp.server.mcpserver import MCPServer
@@ -66,7 +67,8 @@ def build_server(
         try:
             result = fn(*args, **kwargs)
         except APIStatusError as e:  # 4xx/5xx: readable, no key
-            raise ToolError(f"Remnexa API error {e.status_code}: {e.message}") from None
+            hint = f" (retryable={e.retryable}, agent_action={e.agent_action})" if e.agent_action else ""
+            raise ToolError(f"Remnexa API error {e.status_code}: {e.message}{hint}") from None
         except RemnexaError as e:
             raise ToolError(f"Remnexa unavailable: {e}") from None
         text = json.dumps(result, ensure_ascii=False, default=str)
@@ -85,6 +87,20 @@ def build_server(
         known_at = what memory knew at that moment (both ISO-8601, default now).
         Returns facts with claim.quote and source, conflicts and insufficient_evidence."""
         return call(rx.memory.search, query, valid_at=valid_at, known_at=known_at, max_items=max_items)
+
+    @server.tool(annotations=READ)
+    def memory_claims(
+        query: str,
+        documents: Optional[List[str]] = None,
+        max_items: int = 10,
+        min_score: Optional[float] = None,
+    ) -> dict:
+        """Search claims extracted from uploaded documents. Every hit cites the exact
+        document version and character spans; quote only hit text. outcome tells why a
+        result is empty: known_empty (no match), unknown_entity, boundary (not ready),
+        below_threshold (only weak matches under min_score; say there is no reliable
+        evidence). min_score is an optional floor on the fused rank score."""
+        return call(rx.claims.search, query, documents=documents, limit=max_items, min_score=min_score)
 
     @server.tool(annotations=READ)
     def memory_ask(question: str, valid_at: Optional[str] = None, known_at: Optional[str] = None) -> dict:
@@ -133,8 +149,18 @@ def build_server(
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["setup"]:
+        from remnexa.setup import main as setup
+
+        sys.exit(setup(sys.argv[2:]))
+    key_file = os.environ.get("REMNEXA_API_KEY_FILE")
+    if key_file and not os.environ.get("REMNEXA_API_KEY"):
+        try:
+            os.environ["REMNEXA_API_KEY"] = Path(key_file).expanduser().read_text().strip()
+        except OSError:
+            sys.exit("remnexa-mcp: cannot read REMNEXA_API_KEY_FILE")
     if not os.environ.get("REMNEXA_API_KEY"):
-        sys.exit("remnexa-mcp: set REMNEXA_API_KEY (and REMNEXA_NAMESPACE)")
+        sys.exit("remnexa-mcp: set REMNEXA_API_KEY or REMNEXA_API_KEY_FILE (and REMNEXA_NAMESPACE)")
     if not os.environ.get("REMNEXA_NAMESPACE"):
         sys.exit("remnexa-mcp: set REMNEXA_NAMESPACE; one namespace per server instance")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # keep stderr quiet

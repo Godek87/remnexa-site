@@ -26,8 +26,24 @@ class LocalModelConfig(MemoryModel):
     """Имя выбирается оператором из реально установленных моделей."""
 
     model: str = Field(min_length=1, max_length=128)
+    embedding_model: str | None = Field(default=None, min_length=1, max_length=128)
     url: str = "http://127.0.0.1:11434"
     timeout_seconds: float = Field(default=90, ge=1, le=120)
+
+
+def require_loopback(url: str) -> None:
+    """Reject any model origin other than plain loopback HTTP."""
+    parsed = urlsplit(url)
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
+        or parsed.username
+        or parsed.password
+        or parsed.query
+        or parsed.fragment
+        or parsed.path not in {"", "/"}
+    ):
+        raise ValueError("local model URL must be a loopback HTTP origin")
 
 
 class _Message(BaseModel):
@@ -56,17 +72,7 @@ class OllamaMemory:
 
     def __init__(self, config: LocalModelConfig) -> None:
         """Не допускает отправки клиентской истории внешнему хосту или redirect."""
-        parsed = urlsplit(config.url)
-        if (
-            parsed.scheme != "http"
-            or parsed.hostname not in {"127.0.0.1", "localhost", "::1"}
-            or parsed.username
-            or parsed.password
-            or parsed.query
-            or parsed.fragment
-            or parsed.path not in {"", "/"}
-        ):
-            raise ValueError("local model URL must be a loopback HTTP origin")
+        require_loopback(config.url)
         self._config = config
 
     @property

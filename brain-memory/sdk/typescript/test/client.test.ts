@@ -256,3 +256,30 @@ test("evidenceRef copies the hash from a SourceEntry", () => {
     sha256: "ab",
   });
 });
+
+test("claims.search posts cited-claim query and exposes envelope guidance", async () => {
+  const { rx, calls } = make((req) =>
+    req.body.text === "deny"
+      ? json(403, { error: "memory.denied", retryable: false, agent_action: "ask_operator" })
+      : json(200, { outcome: "known_empty", hits: [] }),
+  );
+  const out = await rx.claims.search("payment", { documents: ["contract"], maxChars: 500 });
+  assert.equal(out.outcome, "known_empty");
+  assert.equal(calls[0].url.pathname, "/v1/namespaces/project/content/claims/search");
+  assert.deepEqual(calls[0].body, { text: "payment", documents: ["contract"], max_chars: 500 });
+  await assert.rejects(rx.claims.search("deny"), (e: unknown) => {
+    assert.ok(e instanceof PermissionDeniedError);
+    assert.equal(e.agentAction, "ask_operator");
+    assert.equal(e.retryable, false);
+    return true;
+  });
+});
+
+test("claims.search sends minScore only when given", async () => {
+  const { rx, calls } = make(() => json(200, { outcome: "below_threshold", hits: [], dropped_by_threshold: 2 }));
+  await rx.claims.search("payment");
+  const out = await rx.claims.search("payment", { minScore: 0.02 });
+  assert.deepEqual(calls[0].body, { text: "payment" });
+  assert.deepEqual(calls[1].body, { text: "payment", min_score: 0.02 });
+  assert.equal(out.outcome, "below_threshold");
+});

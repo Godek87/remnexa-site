@@ -100,11 +100,12 @@ def test_new_version_fences_out_stale_worker(ns: Space) -> None:
     ledger = PostgresWorkLedger(scoped, space, FAST)
     store = PostgresClaimStore(scoped, space)
     texts = Texts()
-    texts.versions = {"v1": doc("Payment is due in 30 days."), "v2": doc("Pay 45.")}
-    ledger.enqueue(CLAIM_WORK, "contract", "v1")
+    v1, v2, v3 = ("1" * 64, "2" * 64, "3" * 64)
+    texts.versions = {v1: doc("Payment is due in 30 days."), v2: doc("Pay 45.")}
+    ledger.enqueue(CLAIM_WORK, "contract", v1)
     stale = ledger.claim((CLAIM_WORK,))
     assert stale is not None
-    ledger.enqueue(CLAIM_WORK, "contract", "v2")  # edit while v1 is running
+    ledger.enqueue(CLAIM_WORK, "contract", v2)  # edit while v1 is running
 
     work = ClaimExtractionWork(ClaimExtractor(FakeModel()), store, texts)
     with pytest.raises(WorkError, match="lease_lost"):
@@ -112,12 +113,12 @@ def test_new_version_fences_out_stale_worker(ns: Space) -> None:
     assert not store.claims("contract")  # stale effect rolled back
     assert not ledger.renew(stale)
 
-    assert got(run_once(ledger, {CLAIM_WORK: work})).version == "v2"
+    assert got(run_once(ledger, {CLAIM_WORK: work})).version == v2
     assert [c.text for c in store.claims("contract")][1] == "Pay 45."
     assert got(ledger.item(CLAIM_WORK, "contract")).status == "done"
 
     texts.versions.clear()
-    ledger.enqueue(CLAIM_WORK, "contract", "v3")
+    ledger.enqueue(CLAIM_WORK, "contract", v3)
     assert got(run_once(ledger, {CLAIM_WORK: work})).status == "dead"  # not retried
 
 

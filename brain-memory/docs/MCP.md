@@ -12,6 +12,21 @@ It is a thin adapter over the Python SDK: every call uses the REST API with the
 configured key, so namespace grants, key rotation and revocation apply unchanged.
 There is no separate database. Code: `sdk/python/src/remnexa/mcp_server.py`.
 
+## Quickstart (3 commands)
+
+```bash
+uv tool install "./brain-memory/sdk/python[mcp]"          # 1. install
+remnexa-mcp setup claude-code --namespace project          # 2. paste the key when asked
+claude                                                     # 3. ask: "what does the contract say about payment?"
+```
+
+`setup` accepts `claude-code` (project `.mcp.json`), `cursor` (`.cursor/mcp.json`,
+`--user` for `~/.cursor/mcp.json`), `codex` (`~/.codex/config.toml`) and
+`claude-desktop`. It stores the key once in `~/.config/remnexa/<namespace>.key`
+(mode 0600) and the host config only names that file, so the key never lands
+in a config you might commit. Existing servers in the config are kept.
+Read-only unless `--allow-write`; `--dry-run` prints without writing.
+
 ## Install
 
 Python 3.10+ and [uv](https://docs.astral.sh/uv/). From the repository root
@@ -60,6 +75,7 @@ Restart the host after editing its config.
 | Tool | REST call | Notes |
 |---|---|---|
 | `memory_search` | `POST /search` | Quoted facts; optional `valid_at`, `known_at` (default now) |
+| `memory_claims` | `POST /content/claims/search` | Claims from uploaded documents, each cited by exact version + spans; optional `min_score` floor (outcome `below_threshold` when only weaker matches existed) |
 | `memory_ask` | `POST /remember` | Question over curated records |
 | `memory_recall` | `POST /recall` | Bounded context package for a topic |
 | `memory_get_source` | `GET /sources/{id}` | Exact original, optional revision |
@@ -69,13 +85,15 @@ Restart the host after editing its config.
 | `memory_add` | `PUT /journal/{id}` | Only with `REMNEXA_MCP_ALLOW_WRITE=1` |
 
 Read tools carry `readOnlyHint`. API errors become MCP tool errors with the
-HTTP status and server message (never the key).
+HTTP status, server code and the envelope's `retryable` / `agent_action`
+(never the key), so the model knows whether to retry, fix the call or ask.
 
 ## Configuration
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `REMNEXA_API_KEY` | required | Application key; grant only the namespace this host needs |
+| `REMNEXA_API_KEY` | required* | Application key; grant only the namespace this host needs |
+| `REMNEXA_API_KEY_FILE` | — | *Alternative: file holding the key (what `setup` writes) |
 | `REMNEXA_NAMESPACE` | required | One namespace per server instance; tools cannot change it |
 | `REMNEXA_BASE_URL` | `http://127.0.0.1:8811` | Remnexa server |
 | `REMNEXA_MCP_ALLOW_WRITE` | `0` | `1` registers `memory_add` |

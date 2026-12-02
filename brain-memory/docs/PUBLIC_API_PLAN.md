@@ -51,10 +51,14 @@
 **Python — пакет `remnexa`** (httpx, sync + async, Python ≥ 3.10)
 ```python
 from remnexa import Remnexa
+
 rx = Remnexa(api_key=os.environ["REMNEXA_API_KEY"], namespace="project")
 rx.sources.put("msg-4471", text="Since Oct 22, Lev owns Project Orion.")
-hits = rx.search("Who owns Project Orion?", valid_at="2026-10-22T00:00:00Z", max_items=8)
-for h in hits.items: print(h.quote, h.source_id, h.revision)
+hits = rx.search(
+    "Who owns Project Orion?", valid_at="2026-10-22T00:00:00Z", max_items=8
+)
+for h in hits.items:
+    print(h.quote, h.source_id, h.revision)
 ```
 
 **TypeScript — пакет `@remnexa/sdk`** (без зависимостей, `fetch`, Node 18+/Deno/Bun/edge)

@@ -29,6 +29,11 @@ class APIStatusError(RemnexaError):
         self.status_code = status_code
         self.body = body
         self.request_id = request_id
+        envelope = body if isinstance(body, dict) else {}
+        retryable = envelope.get("retryable")
+        self.retryable: Optional[bool] = retryable if isinstance(retryable, bool) else None
+        action = envelope.get("agent_action")
+        self.agent_action: Optional[str] = action if isinstance(action, str) else None
 
     def __str__(self) -> str:
         rid = f" (request_id={self.request_id})" if self.request_id else ""
