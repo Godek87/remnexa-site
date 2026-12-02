@@ -32,10 +32,10 @@ $('#pilot-form')?.addEventListener('submit', event => {
     const url = URL.createObjectURL(new Blob([text], {type:'text/markdown;charset=utf-8'}));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${document.body.dataset.product.toLowerCase()}-pilot-brief.md`;
+    link.download = `${document.body.dataset.product.toLowerCase()}-sales-brief.md`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    $('#pilot-status').textContent = 'Your brief is ready. Check your downloads. Nothing has been sent.';
+    $('#pilot-status').textContent = 'Your brief is ready. Attach it to your email to sales@remnexa.com.';
   } catch (error) { $('#pilot-status').textContent = error.message; }
 });
 
@@ -249,3 +249,10 @@ if(live&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   live.classList.add('is-anim');render();
   new IntersectionObserver(e=>{if(e[0].isIntersecting){if(!timer)tick();}else{clearTimeout(timer);timer=null;}},{threshold:.35}).observe(live);
 }
+
+$$('[data-billing]').forEach(button => button.addEventListener('click', () => {
+  const period = button.dataset.billing;
+  $$('[data-billing]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+  $$('[data-monthly]').forEach(el => { el.textContent = el.dataset[period]; });
+  $$('[data-monthly-note]').forEach(el => { el.textContent = el.dataset[period + 'Note']; });
+}));

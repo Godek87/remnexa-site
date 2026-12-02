@@ -62,7 +62,7 @@ Memory is intended to integrate with data, decisions, execution outcomes and rec
 
 
 
-## Workloads & pilot design
+## Workloads & rollout design
 
 
 ### Customer continuityCapture a permitted customer preference, correct it, then recall in a later interaction. Acceptance should prove that the old value is not returned as current truth, the source is visible and another tenant cannot access the record.
@@ -140,19 +140,19 @@ Do not automatically execute intentions as business actions. Expired intentions 
 - Forgetting affects recall; it does not physically erase rows or backups.
 - No autonomous extraction, neural consolidation or unrestricted agent reflection.
 - Semantic recall needs the separately configured Data index pipeline.
-- No current public API, managed provisioning, billing or production SLA.
+- No hosted service yet: Remnexa is licensed for self-hosting. Support terms and SLA depend on the plan.
 
-These boundaries are published so a pilot can establish measurable acceptance criteria before expanding deployment.
+These boundaries are published so your team can set measurable acceptance criteria before expanding deployment.
 
 
 
-## Pilot & commercial delivery
+## Plans & purchasing
 
-Start with one workflow, an authorized dataset and an agreed namespace budget. Define evidence access, correction behavior, privacy requirements and a recovery test before deployment.
+Remnexa is sold as a self-hosted subscription: Starter $490/month, Team $1,900/month, and Enterprise with custom terms and SLA. Annual billing saves 15%. Prices are in USD and exclude taxes. See pricing for what each plan includes.
 
-The proposed commercial paths are a scoped evaluation, customer-hosted integration, and an enterprise deployment agreement. Pricing, service terms and support commitments are established during scoping; there is no automated checkout.
+To buy, write to sales@remnexa.com. We send an order form and an invoice; access to the release and onboarding follow payment.
 
-The pilot form produces a Markdown brief locally. It sends nothing, stores no form data and asks for no credentials. No contact details are requested.
+Start with one workflow, an authorized dataset and an agreed namespace budget. Define evidence access, correction behavior, privacy requirements and a recovery test before go-live.
 
 
 

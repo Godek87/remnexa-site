@@ -13,7 +13,7 @@ test('Single product',()=>{
   assert.equal(p.slug,'remnexa');
 });
 test('Complete local navigation',()=>{
-  for(const page of ['index.html','docs.html','developers.html']){
+  for(const page of ['index.html','docs.html','developers.html','pricing.html']){
     const html=readFileSync(resolve(dir,page),'utf8');
     assert.ok(html.includes(`data-product="${p.name}"`));
     assert.ok(html.includes('lang="en"'));
@@ -27,8 +27,12 @@ test('Complete local navigation',()=>{
     }
   }
 });
-test('No parent attribution and no outbound submission',()=>{
-  for(const file of ['index.html','docs.html','developers.html','product-guide.md'])assert.doesNotMatch(readFileSync(resolve(dir,file),'utf8'),/by Brain Engine|Part of Brain Engine|© 2026 Brain Engine|mailto:/i);
+test('No parent attribution, no pilot wording, no outbound submission from scripts',()=>{
+  for(const file of ['index.html','docs.html','developers.html','pricing.html','product-guide.md']){
+    const text=readFileSync(resolve(dir,file),'utf8').replace(/id="pilot-[a-z]+"|#pilot-[a-z]+|data-pilot|pilot-(title|status)/g,'');
+    assert.doesNotMatch(text,/by Brain Engine|Part of Brain Engine|© 2026 Brain Engine/i);
+    assert.doesNotMatch(text,/\bpilots?\b|evaluation stage|local alpha/i,file);
+  }
   const html=readFileSync(resolve(dir,'index.html'),'utf8');
   assert.ok([...html.matchAll(/data-section="([^"]+)"/g)].length>=8);
   const js=readFileSync(resolve(root,'shared/site.js'),'utf8');
@@ -42,9 +46,10 @@ test('Memory correction and forgetting',()=>{
   assert.equal(remember(true,true).recalled,null);
   assert.equal(typeof memoryType,'function');
 });
-test('Pilot brief validation',()=>{
+test('Sales brief validation',()=>{
   const text=pilotBrief(p.name,{team:'Example Team',useCase:'Evaluate our scoped workflow with a controlled dataset.',deployment:'Private infrastructure'});
-  assert.ok(text.includes(`${p.name} — pilot brief`));
+  assert.ok(text.includes(`${p.name} — sales brief`));
+  assert.ok(text.includes('Plan: Team'));
   assert.ok(text.includes('Not submitted.'));
   assert.throws(()=>pilotBrief('Remnexa',{team:'X',useCase:'short'}));
 });
@@ -52,9 +57,10 @@ test('Documented capability boundaries and source attribution',()=>{
   const html=readFileSync(resolve(dir,'docs.html'),'utf8');
   assert.ok(html.includes('id="limits"'));
   assert.ok(html.includes('id="sources"'));
-  assert.ok(html.includes('Evaluation-stage foundation'));
+  assert.ok(html.includes('Self-hosted · Commercial license'));
   for(const source of p.sources)assert.ok(html.includes(source));
-  assert.doesNotMatch(html,/\$\d|mailto:|api_key\s*=\s*["'][^"']+/);
+  assert.ok(html.includes('mailto:sales@remnexa.com'));
+  assert.doesNotMatch(html,/api_key\s*=\s*["'][^"']+/);
   assert.ok(p.docs.find(x=>x[0]==='limits')[2].includes('1,000'));
 });
 
@@ -67,4 +73,11 @@ test('Developer documentation covers API and both SDKs',()=>{
   assert.equal(new Set(ids).size,ids.length,'duplicate ids');
   assert.ok(html.includes('id="docs-search"')&&html.includes('id="docs-empty"'));
   assert.doesNotMatch(html,/application\.[A-Za-z0-9_-]{12,}/,'no real key in docs');
+});
+test('Pricing page lists three plans and a sales contact',()=>{
+  const html=readFileSync(resolve(dir,'pricing.html'),'utf8');
+  for(const plan of ['Starter','Team','Enterprise'])assert.ok(html.includes(`<h2>${plan}</h2>`),plan);
+  assert.ok(html.includes('$490')&&html.includes('$1,900')&&html.includes('data-annual="$417"'));
+  assert.ok(html.includes('mailto:sales@remnexa.com'));
+  assert.ok(readFileSync(resolve(dir,'index.html'),'utf8').includes('href="./pricing.html"'));
 });

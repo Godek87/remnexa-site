@@ -36,7 +36,8 @@ export function pilotBrief(product, fields) {
   if (team.length > 120 || useCase.length > 2500) throw new Error('The brief exceeds its text limit.');
   const deployment = ['Private infrastructure', 'Existing platform integration', 'Exploring options'].includes(fields.deployment)
     ? fields.deployment : 'Exploring options';
-  return `# ${product} — pilot brief\n\nTeam: ${team}\nDeployment: ${deployment}\n\n## Use case\n${useCase}\n\n## Pilot acceptance\n- Agree one measurable workflow and a test dataset.\n- Confirm the supported deployment and access boundaries.\n- Verify recovery, failure handling and operational ownership.\n- Review the evidence before agreeing production scope.\n\nPrepared locally in your browser. Not submitted. No subscription or resources created.\nCommercial scope, price and service terms remain to be agreed.\n`;
+  const plan = ['Starter', 'Team', 'Enterprise'].includes(fields.plan) ? fields.plan : 'Team';
+  return `# ${product} — sales brief\n\nTeam: ${team}\nPlan: ${plan}\nDeployment: ${deployment}\n\n## Use case\n${useCase}\n\n## Go-live criteria\n- Agree one measurable workflow and a test dataset.\n- Confirm the supported deployment and access boundaries.\n- Verify recovery, failure handling and operational ownership.\n- Review the evidence before agreeing production scope.\n\nPrepared locally in your browser. Not submitted. No subscription or resources created.\nCommercial scope, price and service terms remain to be agreed.\n`;
 }
 
 const memoryTypes = Object.freeze({

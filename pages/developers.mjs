@@ -593,7 +593,7 @@ ${table(['Python', 'TypeScript', 'REST', 'Retried'], [
 ${table(['Method', 'Path', 'Access', 'Result'], [
   [verb('GET'), c('/health/live'), 'public', 'Process alive; does not test dependencies.'],
   [verb('GET'), c('/health/ready'), 'valid key', 'Database role, tables and row-level security ready.'],
-  [verb('GET'), c('/v1/namespaces'), 'valid key', 'Granted namespaces and pilot limits.'],
+  [verb('GET'), c('/v1/namespaces'), 'valid key', 'Granted namespaces and plan limits.'],
   [verb('PUT'), c('/sources/{source_id}'), 'W', 'Persisted SourceEntry; no immediate extraction request.'],
   [verb('GET'), c('/sources/{source_id}'), 'R', 'Exact revision if supplied, otherwise latest.'],
   [verb('DELETE'), c('/sources/{source_id}'), 'F', 'Live source and dependent data erased.'],
@@ -722,7 +722,7 @@ export function developers(p) {
     ${label('DEVELOPER DOCUMENTATION / API v1')}
     <h1>Build with ${esc(p.name)}.<br><em>API &amp; SDKs.</em></h1>
     <p>Store originals, extract quoted facts and query memory as of any moment — from Python, TypeScript or plain HTTP.</p>
-    <div class="dx-meta">${status('SDK 0.1 · evaluation stage')}<span>${icon('code-2')} REST ${c('/v1')}</span><span>${icon('box')} Python 3.9+</span><span>${icon('box')} Node.js 20+</span><span>${icon('plug')} MCP</span></div>
+    <div class="dx-meta">${status('SDK 0.1 · Python &amp; TypeScript')}<span>${icon('code-2')} REST ${c('/v1')}</span><span>${icon('box')} Python 3.9+</span><span>${icon('box')} Node.js 20+</span><span>${icon('plug')} MCP</span></div>
   </header>
   <p id="docs-empty" hidden>No matching sections. Try “search”, “errors” or “limits”.</p>
   ${list.map(([id, g, t, html]) => `<article class="doc-article dx-article" id="${id}"><p class="dx-kicker">${g}</p><h2><a class="dx-anchor" href="#${id}" aria-label="Link to ${esc(t)}">#</a>${t}</h2>${html}</article>`).join('\n')}

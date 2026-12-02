@@ -434,3 +434,26 @@ body[data-product="Remnexa"] .header-inner{min-height:78px}
 @media(max-width:760px){.rx-live{padding:18px 18px 90px}.rx-live-stage{grid-template-columns:1fr;min-height:0}.rx-msg{max-width:92%}}
 .rx-film{display:block;width:100%;aspect-ratio:16/9;border-radius:22px;background:#1c1428;box-shadow:0 40px 80px #1e123340;margin-top:8px}
 @media(max-width:760px){.rx-film{border-radius:14px}}
+/* pricing */
+.rx-pricing-hero h1{font-size:clamp(40px,6vw,68px);line-height:1.05;margin:10px 0 16px}
+.rx-pricing-hero h1 em,.rx-pricing-hero h2 em{font-style:italic}
+.rx-billing{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:#fff;margin:8px 0 34px}
+.rx-billing button{border:0;background:none;border-radius:999px;padding:9px 18px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer}
+.rx-billing button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.rx-billing span{font-size:12px;opacity:.8}
+.rx-plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.rx-plan{position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:32px}
+.rx-plan h2{font-size:30px;margin:0}
+.rx-featured{border-color:var(--accent);box-shadow:0 24px 60px #1e123318}
+.rx-badge{position:absolute;top:-12px;left:32px;background:var(--accent);color:var(--accent-ink);font-size:12px;border-radius:999px;padding:4px 12px}
+.rx-tag{color:var(--muted);min-height:3em}
+.rx-price{display:flex;align-items:baseline;gap:8px;margin:12px 0 2px}
+.rx-price strong{font-family:var(--serif);font-size:46px;font-weight:400;color:var(--ink)}
+.rx-price span,.rx-note{color:var(--muted);font-size:14px}
+.rx-note{margin:0 0 22px}
+.rx-plan .button{justify-content:center}
+.rx-plan ul{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px}
+.rx-plan li{display:flex;gap:10px;font-size:15px;line-height:1.4}
+.rx-plan li svg{flex:none;width:18px;height:18px;color:#4a2f7a;margin-top:1px}
+.rx-fine{margin-top:26px}
+@media (max-width:900px){.rx-plans{grid-template-columns:1fr}}
