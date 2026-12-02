@@ -12,3 +12,8 @@ node_modules/
 brain-data/
 brain-fabric/
 remember-stack-main/
+
+# compose secrets and installation
+brain-memory/deploy/secrets/
+brain-memory/deploy/backups/
+brain-memory/deploy/deploy/
