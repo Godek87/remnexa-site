@@ -35,7 +35,7 @@ $('#pilot-form')?.addEventListener('submit', event => {
     link.download = `${document.body.dataset.product.toLowerCase()}-sales-brief.md`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    $('#pilot-status').textContent = 'Your brief is ready. Attach it to your email to sales@remnexa.com.';
+    $('#pilot-status').textContent = 'Your brief is ready. Attach it to your email to davletvm@gmail.com.';
   } catch (error) { $('#pilot-status').textContent = error.message; }
 });
 

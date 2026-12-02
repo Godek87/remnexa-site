@@ -59,7 +59,7 @@ test('Documented capability boundaries and source attribution',()=>{
   assert.ok(html.includes('id="sources"'));
   assert.ok(html.includes('Self-hosted · Commercial license'));
   for(const source of p.sources)assert.ok(html.includes(source));
-  assert.ok(html.includes('mailto:sales@remnexa.com'));
+  assert.ok(html.includes('mailto:davletvm@gmail.com'));
   assert.doesNotMatch(html,/api_key\s*=\s*["'][^"']+/);
   assert.ok(p.docs.find(x=>x[0]==='limits')[2].includes('1,000'));
 });
@@ -78,6 +78,6 @@ test('Pricing page lists three plans and a sales contact',()=>{
   const html=readFileSync(resolve(dir,'pricing.html'),'utf8');
   for(const plan of ['Starter','Team','Enterprise'])assert.ok(html.includes(`<h2>${plan}</h2>`),plan);
   assert.ok(html.includes('$490')&&html.includes('$1,900')&&html.includes('data-annual="$417"'));
-  assert.ok(html.includes('mailto:sales@remnexa.com'));
+  assert.ok(html.includes('mailto:davletvm@gmail.com'));
   assert.ok(readFileSync(resolve(dir,'index.html'),'utf8').includes('href="./pricing.html"'));
 });

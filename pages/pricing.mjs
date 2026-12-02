@@ -1,6 +1,6 @@
 import {icon,label} from '../ui.mjs';
 
-export const SALES_EMAIL = 'sales@remnexa.com';
+export const SALES_EMAIL = 'davletvm@gmail.com';
 export const ANNUAL_DISCOUNT = 0.15;
 export const plans = [
   {name:'Starter', monthly:490, tagline:'One production workload with memory you can audit.', cta:'Buy Starter',
