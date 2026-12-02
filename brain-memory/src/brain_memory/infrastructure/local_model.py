@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import time
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 from urllib.parse import urlsplit
 
 from brain_fabric.domain.fault import raise_fault
@@ -15,11 +15,19 @@ from brain_memory.domain.claims import (
     ExtractionBundle,
     SelectionResult,
 )
-from brain_memory.domain.learning import Extraction, ModelUsage, QueryTerms
+from brain_memory.domain.learning import (
+    Extraction,
+    ModelAnswer,
+    ModelUsage,
+    QueryTerms,
+)
 from brain_memory.domain.models import MemoryModel
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
+
+
+MODEL_OPTIONS: Final = {"temperature": 0, "num_predict": 2500, "num_ctx": 8192}
 
 
 class LocalModelConfig(MemoryModel):
@@ -109,7 +117,7 @@ class OllamaMemory:
                     "content": json.dumps({"source_text": text}, ensure_ascii=False),
                 },
             ],
-            "options": {"temperature": 0, "num_predict": 2500, "num_ctx": 8192},
+            "options": dict(MODEL_OPTIONS),
         }
         if len(text.encode()) > max_bytes:
             raise_fault("memory.limit", "semantic source exceeds safe context budget")
@@ -197,6 +205,21 @@ class OllamaMemory:
             raise_fault("memory.invalid", "query term too long")
         return result, usage
 
+    def answer(
+        self, question: str, context: tuple[str, ...]
+    ) -> tuple[ModelAnswer, ModelUsage]:
+        """Evaluation answerer: one instruction and options whatever the context."""
+        raw, usage = self._call(
+            ANSWER_INSTRUCTION,
+            json.dumps({"question": question, "context": context}, ensure_ascii=False),
+            ModelAnswer.model_json_schema(),
+            max_bytes=EXTRACTION_MAX_BYTES,
+        )
+        try:
+            return ModelAnswer.model_validate_json(raw), usage
+        except ValidationError:
+            raise_fault("memory.invalid", "invalid answer schema")
+
     def select(self, bundle: ExtractionBundle) -> tuple[SelectionResult, ModelUsage]:
         """Selection step: verbatim target spans with one closed outcome each."""
         raw, usage = self._call(
@@ -228,6 +251,13 @@ class OllamaMemory:
 
 
 EXTRACTION_MAX_BYTES = 12000
+
+ANSWER_INSTRUCTION = (
+    "Answer the question in source_text in one short sentence. source_text has "
+    "a question and a context list that may be empty. Use the context when it "
+    "answers the question; otherwise use general knowledge. If you do not know, "
+    "answer exactly: unknown."
+)
 
 SELECTION_INSTRUCTION = (
     "You are the Selection step of a claim extractor. Consider only statements "

@@ -108,6 +108,7 @@ def main() -> None:
             "activity-worker",
             "export",
             "import",
+            "eval-paired",
         ),
     )
     parser.add_argument("--directory", type=Path, required=True)
@@ -124,6 +125,7 @@ def main() -> None:
     parser.add_argument("--key-file", type=Path)
     parser.add_argument("--namespace", default="default")
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--model", help="eval-paired: installed local model name")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     try:
@@ -146,6 +148,11 @@ def _execute(args: argparse.Namespace) -> None:
         from brain_memory.interfaces.operator import operate
 
         operate(args)
+        return
+    if args.command == "eval-paired":
+        from brain_memory.evaluation.paired import command
+
+        command(args)
         return
     config = load_config(args.directory / "config.json")
     if args.command == "init-transport":

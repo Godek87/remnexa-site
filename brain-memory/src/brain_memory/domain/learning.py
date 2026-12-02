@@ -33,6 +33,12 @@ class QueryTerms(MemoryModel):
     terms: tuple[str, ...] = Field(max_length=8)
 
 
+class ModelAnswer(MemoryModel):
+    """Short answer of the evaluation answerer; never stored as memory."""
+
+    answer: str = Field(max_length=1000)
+
+
 class ModelUsage(MemoryModel):
     """Измеренные токены и время; локальная энергия не объявляется бесплатной."""
 
